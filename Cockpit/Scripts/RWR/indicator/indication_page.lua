@@ -1,6 +1,14 @@
 dofile(LockOn_Options.script_path.."RWR/Indicator/definitions.lua")
 
-contact_scale = 0.03
+-- Fill the visible reference circle with the existing signal-strength plot.
+-- POWER_ADJUSTED and its visibility gate remain unchanged: this is not range.
+-- Leave room for the largest existing symbol (the lock square's diagonal)
+-- at every bearing, plus a small rim gap. The larger base-page mask is not
+-- the visible scope boundary. Do not scale symbol sizes along with positions.
+local scope_radius = 0.35 * RWR_SCALE
+local symbol_margin = (math.sqrt(2) * 0.095 + 0.01) * RWR_SCALE
+local max_adjusted_power = 1.09
+contact_scale = (scope_radius - symbol_margin) / max_adjusted_power
 green_color			= MakeMaterial(nil,{0, 255, 5, 215})
 GREEN_SOFT		= MakeMaterial(nil,{25, 255, 25, 128})
 	
@@ -135,5 +143,4 @@ local   RWR_grid_m 				= CreateElement "ceMeshPoly"
 	RWR_grid_m.parent_element 	= "RWR_base"
 	RWR_grid_m.element_params	= {"RWR_BRIGHTNESS"}
 	RWR_grid_m.controllers 		= {{"opacity_using_parameter",0}}
-	Add(RWR_grid_m)	
-		
+	Add(RWR_grid_m)

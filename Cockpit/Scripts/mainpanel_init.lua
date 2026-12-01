@@ -1,4 +1,4 @@
-shape_name  	 			 = "Cockpit_AH-6J"
+shape_name  	 			 = "Cockpit_AH-6L"
 draw_pilot					 = false
 
 
@@ -14,8 +14,9 @@ local controllers = LoRegisterPanelControls()
 
 IASneedle							= CreateGauge()
 IASneedle.arg_number				= 300
-IASneedle.input						= {0,41.156,77.167} -- knots to m/s
-IASneedle.output					= {0,0.5,1}
+-- Measured from pilot-marked printed dial positions; the artwork's graduation is non-linear.
+IASneedle.input						= {0,10.289,15.433,20.578,25.722,30.867,36.011,41.156,46.300,51.444,56.589,61.733,66.878,72.022,77.167} -- knots to m/s
+IASneedle.output					= {0,0.0973,0.1988,0.3011,0.3955,0.4922,0.5490,0.5969,0.6490,0.6985,0.7263,0.7535,0.7760,0.8008,0.9685}
 IASneedle.controller				= controllers.base_gauge_IndicatedAirSpeed --m/s
 
 AltNeedle							= CreateGauge("parameter")

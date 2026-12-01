@@ -2,7 +2,7 @@ dofile(LockOn_Options.common_script_path.."elements_defs.lua")
 
 SetScale(METERS) 
 
-local fontDotMatrix = MakeFont({used_DXUnicodeFontData = "fontDotMatrix"},{0,255,0,255}) --(R,G,B,opacity)
+local fontDotMatrix = MakeFont({used_DXUnicodeFontData = "AH6L_fontDotMatrix"},{0,255,0,255}) --(R,G,B,opacity)
 local center = {0.0017,0,0}  --- {L/R,U/D,forward/back}
 
 verts = {}

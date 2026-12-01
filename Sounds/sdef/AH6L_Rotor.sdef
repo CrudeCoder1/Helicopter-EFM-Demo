@@ -1,0 +1,4 @@
+inherit = "AH6L_HelicopterFan"
+wave = "Effects/AH6L_Rotor"
+gain = 1.89
+cone_outer_gain = 1.26

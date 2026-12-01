@@ -1,0 +1,47 @@
+return {
+  ["schema"]=1,
+  ["status"]="offline prototype; aircraft fit and removable-store animation require DCS verification",
+  ["shape"]="AH6LMX15D_Chin",
+  ["clsid"]="{AH6L_MX15D_CHIN}",
+  ["station"]=7,
+  ["display_name"]="MX-15D TGP - chin mount (prototype)",
+  ["envelope_m"]={
+  ["diameter"]=0.419,
+  ["height"]=0.495,
+},
+  ["dimension_source"]="https://www.militarysystems-tech.com/sites/militarysystems/files/supplier_docs/PDS-MX-15D-March-2018.pdf",
+  ["dimension_note"]="Use the published metric envelope. The sheet's 19.75-inch height does not exactly convert to its stated 495 mm; do not silently mix the two.",
+  ["subassembly_confidence"]="Existing original visual approximation adapted to MX-15D envelope; not factory geometry or a verified aircraft mount",
+  ["provisional_mount_aircraft_m"]={1.65,-0.94,0.0},
+  ["mount_note"]="Aircraft +X forward, +Y up, +Z right. Provisional only: no fuselage mesh/collision clearance established. Never changes the live camera placement automatically.",
+  ["saddle_m"]={
+  ["width"]=0.43,
+  ["length"]=0.46,
+  ["height"]=0.09,
+},
+  ["animation"]={
+  ["yaw_argument"]=2000,
+  ["elevation_argument"]=2001,
+  ["yaw_degrees_per_argument"]=180.0,
+  ["elevation_degrees_per_argument"]=90.0,
+  ["accepted_azimuth_limits_deg"]={-90.0,90.0},
+  ["accepted_elevation_limits_deg"]={-85.0,30.0},
+  ["note"]="Asset-local candidate arguments, not allocated aircraft arguments or proof of a DCS mounted-store writer",
+},
+  ["mass"]={
+  ["turret_kg"]=51.4,
+  ["mount_and_wiring_kg"]=5.0,
+  ["note"]="2018 turret upper bound plus an estimated installation allowance, not a measured installed mass",
+},
+  ["provisional_Cx_pil"]=0.0001,
+  ["drag_note"]="Uncalibrated candidate coefficient; EFM payload mass/CG/drag response must be checked before deployment",
+  ["lods"]={{
+  ["name"]="near",
+  ["ratio"]=1.0,
+  ["distance_m"]=100,
+},{
+  ["name"]="far",
+  ["ratio"]=0.3,
+  ["distance_m"]=2500,
+}},
+}

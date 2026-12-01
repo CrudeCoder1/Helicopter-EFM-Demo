@@ -20,4 +20,6 @@ INTERCOM		= 16,
 RADIO_1         = 17,
 RADIO_2         = 18,
 P_INTERCOM_PANEL= 19,
+YAW_RECORDER     = 22, -- read-only; 20/21 remain reserved by TGP/register.lua
+RADIO_3          = 24, -- ARC-210; 23 belongs to the modern NAV device
 }

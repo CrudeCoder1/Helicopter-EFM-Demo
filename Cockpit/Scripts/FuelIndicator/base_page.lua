@@ -2,7 +2,7 @@ dofile(LockOn_Options.common_script_path.."elements_defs.lua")
 
 SetScale(METERS) 
 local orangeColor = {255,40,20,220}
-local font7segment = MakeFont({used_DXUnicodeFontData = "AH6J_font7segment"}, orangeColor)
+local font7segment = MakeFont({used_DXUnicodeFontData = "AH6L_font7segment"}, orangeColor)
 
 verts = {}
 dx=.0145

@@ -11,16 +11,14 @@ degreeToRadian = 0.0174533
 
 --------- Materials ------------
 --argus7000_symbols_1 = "argus_symbols_1"
-heliSymbol = MakeMaterial("ArgusHeliSymbol",ARGUS_Green)
-tacanSymbol = MakeMaterial("ArgusTacanSymbol",ARGUS_Green)
-
-
 ARGUS_Green = {10,230,10,220}
+heliSymbol = MakeMaterial("AH6L_ArgusHeliSymbol",ARGUS_Green)
+tacanSymbol = MakeMaterial("AH6L_ArgusTacanSymbol",ARGUS_Green)
 
 symbol_pixels_x =  44.0 * 2
 symbol_pixels_y =  72.0 * 2
 local font_desc = {
-	texture     = LockOn_Options.script_path.."../Textures/Avionics/font_Argus7000.tga",
+	texture     = LockOn_Options.script_path.."../Textures/Avionics/AH6L_font_Argus7000.tga",
 	size        = {7, 7},
 	resolution  = {1024, 1024},
 	default     = {symbol_pixels_x, symbol_pixels_y},

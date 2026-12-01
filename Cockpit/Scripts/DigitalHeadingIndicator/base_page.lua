@@ -3,7 +3,7 @@ dofile(LockOn_Options.common_script_path.."elements_defs.lua")
 
 SetScale(METERS) 
 
-local font7segment = MakeFont({used_DXUnicodeFontData = "AH6J_font7segment"},{0,255,0,215}) --(R,G,B,opacity)
+local font7segment = MakeFont({used_DXUnicodeFontData = "AH6L_font7segment"},{0,255,0,215}) --(R,G,B,opacity)
 local center = {0.031,-0.348,0.366}  --- {L/R,U/D,forward/back}
 
 verts = {}

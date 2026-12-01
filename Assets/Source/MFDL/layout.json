@@ -1,0 +1,207 @@
+{
+  "active_m": [
+    0.2032,
+    0.1524
+  ],
+  "controls": [
+    {
+      "key": "L1",
+      "kind": "button",
+      "xz": [
+        -0.116,
+        0.062
+      ],
+      "argument": 950
+    },
+    {
+      "key": "L2",
+      "kind": "button",
+      "xz": [
+        -0.116,
+        0.0372
+      ],
+      "argument": 951
+    },
+    {
+      "key": "L3",
+      "kind": "button",
+      "xz": [
+        -0.116,
+        0.0124
+      ],
+      "argument": 952
+    },
+    {
+      "key": "L4",
+      "kind": "button",
+      "xz": [
+        -0.116,
+        -0.0124
+      ],
+      "argument": 953
+    },
+    {
+      "key": "L5",
+      "kind": "button",
+      "xz": [
+        -0.116,
+        -0.0372
+      ],
+      "argument": 954
+    },
+    {
+      "key": "L6",
+      "kind": "button",
+      "xz": [
+        -0.116,
+        -0.062
+      ],
+      "argument": 955
+    },
+    {
+      "key": "R1",
+      "kind": "button",
+      "xz": [
+        0.116,
+        0.062
+      ],
+      "argument": 956
+    },
+    {
+      "key": "R2",
+      "kind": "button",
+      "xz": [
+        0.116,
+        0.0372
+      ],
+      "argument": 957
+    },
+    {
+      "key": "R3",
+      "kind": "button",
+      "xz": [
+        0.116,
+        0.0124
+      ],
+      "argument": 958
+    },
+    {
+      "key": "R4",
+      "kind": "button",
+      "xz": [
+        0.116,
+        -0.0124
+      ],
+      "argument": 959
+    },
+    {
+      "key": "R5",
+      "kind": "button",
+      "xz": [
+        0.116,
+        -0.0372
+      ],
+      "argument": 960
+    },
+    {
+      "key": "R6",
+      "kind": "button",
+      "xz": [
+        0.116,
+        -0.062
+      ],
+      "argument": 961
+    },
+    {
+      "key": "B1",
+      "kind": "button",
+      "xz": [
+        -0.064,
+        -0.098
+      ],
+      "argument": 962,
+      "legend": "FLT"
+    },
+    {
+      "key": "B2",
+      "kind": "button",
+      "xz": [
+        -0.04,
+        -0.098
+      ],
+      "argument": 963,
+      "legend": "TGP"
+    },
+    {
+      "key": "B3",
+      "kind": "button",
+      "xz": [
+        0.04,
+        -0.098
+      ],
+      "argument": 964,
+      "legend": "HSD"
+    },
+    {
+      "key": "B4",
+      "kind": "button",
+      "xz": [
+        0.064,
+        -0.098
+      ],
+      "argument": 965,
+      "legend": "MENU"
+    },
+    {
+      "key": "MODE",
+      "kind": "selector",
+      "xz": [
+        -0.111,
+        0.098
+      ],
+      "argument": 966,
+      "legend": "DAY  NT  OFF"
+    },
+    {
+      "key": "SYM",
+      "kind": "rotary",
+      "xz": [
+        0.111,
+        0.098
+      ],
+      "argument": 967,
+      "legend": "SYM BRT"
+    },
+    {
+      "key": "BRT",
+      "kind": "rotary",
+      "xz": [
+        -0.111,
+        -0.098
+      ],
+      "argument": 968,
+      "legend": "BRT"
+    },
+    {
+      "key": "PNL",
+      "kind": "rotary",
+      "xz": [
+        0.0,
+        -0.098
+      ],
+      "argument": 969,
+      "legend": "PNL"
+    },
+    {
+      "key": "CONT",
+      "kind": "rotary",
+      "xz": [
+        0.111,
+        -0.098
+      ],
+      "argument": 970,
+      "legend": "CONT"
+    }
+  ],
+  "fold_hinge_connector": "PNT_FOLD_HINGE"
+}

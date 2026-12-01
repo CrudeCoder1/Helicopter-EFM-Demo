@@ -9,6 +9,7 @@ local update_time_step = 0.5 --update will be called once per second
 make_default_activity(update_time_step)
 
 RadioBusVoltage  = get_param_handle("Radio_Bus_Voltage")
+-- MON 3 is ARC-210 receive volume. Weapon ARM gates Stinger audio separately.
 
 
 function post_initialize()
@@ -37,6 +38,8 @@ local ICSDevice = GetDevice(devices.INTERCOM)
 	elseif command == device_commands.P_ICS_MON2 then
 		ICSDevice:set_receiver2_Volume(value)
 	elseif command == device_commands.P_ICS_MON3 then
+		if type(value) ~= "number" or value ~= value or math.abs(value) == math.huge then return end
+		value = math.max(0, math.min(1, value))
 		ICSDevice:set_receiver3_Volume(value)
 	elseif command == device_commands.P_ICS_Mode then
 		local modVal=math.floor(value*7+0.01)

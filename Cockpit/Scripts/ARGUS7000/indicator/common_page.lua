@@ -33,7 +33,7 @@ topLine.level = WINDOW_LEVEL
 addText("MagBearing", Common_origin.name, {horzPos(-91), vertPos(92)}, {"%03.0f° BRG"}, {"ARGUS_Bearing"}, {{"text_using_parameter",0,0},{"parameter_in_range",0,0,361}}, WINDOW_LEVEL, "LeftCenter")
 addText("distance", Common_origin.name, {horzPos(-91), vertPos(82)}, {"%.1f NM"}, {"ARGUS_Distance"}, {{"text_using_parameter",0,0},{"parameter_in_range",0,0,999}}, WINDOW_LEVEL, "LeftCenter")
 
-local HDGBox = MakeMaterial("ArgusHdgWindow",ARGUS_Green)
+local HDGBox = MakeMaterial("AH6L_ArgusHdgWindow",ARGUS_Green)
 local box = addTexPoly("hdgBox",  {horzPos(2), vertPos(87)}, vertPos(16), HDGBox, Common_origin.name)
 box.level = WINDOW_LEVEL
 addText("magText", Common_origin.name, {0, vertPos(93)}, {"MAG"}, {"MAG_HEADING"}, {{"text_using_parameter",0,0}}, WINDOW_LEVEL, "CenterCenter",stringdefSmall)

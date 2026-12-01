@@ -1,0 +1,6 @@
+model = {
+  lods = {
+    {"AH6LMX15D_Chin.edm", 100},
+    {"AH6LMX15D_Chin_far.edm", 2500},
+  },
+}

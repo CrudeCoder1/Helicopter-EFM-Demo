@@ -71,7 +71,151 @@ dialog = {
 					},
 					["type"] = "Static",
 				},
-				------------ plane title ------------------------ 
+				------------ plane title ------------------------
+				["trimModeLabel"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 140, ["x"] = 57, ["y"] = 150},
+						["enabled"] = true, ["text"] = "Trim mode", ["tooltip"] = "",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsCaptionSkin"}},
+					["type"] = "Static",
+				},
+				["trimModeComboList"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 360, ["x"] = 200, ["y"] = 150},
+						["enabled"] = true, ["tabOrder"] = 1, ["text"] = "",
+						["tooltip"] = "Instant: apply software trim on press. FFB-friendly: hold to release centring force, release to set the force centre. Requires DCS FFB effects. Restart the aircraft after changing mode.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "comboListSkin_options"}},
+					["type"] = "ComboList",
+				},
+				["trimPedalsCheckbox"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 600, ["x"] = 57, ["y"] = 190},
+						["enabled"] = true, ["state"] = false, ["tabOrder"] = 2,
+						["text"] = "Trim applies to pedal as well",
+						["tooltip"] = "Include pedal/twist software trim: capture on press in Instant mode, on release in FFB mode. Inputs stay live; Trim Reset clears it. Restart the aircraft after changing this option.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "checkBoxSkin_options"}},
+					["type"] = "CheckBox",
+				},
+				["ffbRotorVibrationLabel"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 210, ["x"] = 57, ["y"] = 230},
+						["enabled"] = true, ["text"] = "Native rotor vibration", ["tooltip"] = "",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsCaptionSkin"}},
+					["type"] = "Static",
+				},
+				["ffbRotorVibrationComboList"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 280, ["x"] = 280, ["y"] = 230},
+						["enabled"] = true, ["tabOrder"] = 3, ["text"] = "",
+						["tooltip"] = "Base strength for native DCS rotor vibration; the intensity multiplier below scales this. Enable DCS FFB and MOZA DirectInput or Integrated mode. Start Gentle; restart the aircraft after changing these options.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "comboListSkin_options"}},
+					["type"] = "ComboList",
+				},
+				["ffbRotorFrequencyMultiplierLabel"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 275, ["x"] = 57, ["y"] = 270},
+						["enabled"] = true, ["text"] = "AH6L_Rotor vibration pulses per revolution",
+						["tooltip"] = "Frequency = Nr in RPM / 60 x this number. Default 5 reproduces the first trial (39.6 Hz at 475 RPM). Try 1 or 2 for a slower pulse. Range 0.5-10; output limited to 2-60 Hz. Restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsCaptionSkin"}},
+					["type"] = "Static",
+				},
+				["ffbRotorFrequencyMultiplierEditBox"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 140, ["x"] = 350, ["y"] = 270},
+						["enabled"] = true, ["tabOrder"] = 4, ["text"] = "",
+						["password"] = false, ["multiline"] = false, ["numeric"] = true,
+						["acceptDecimalPoint"] = true, ["textWrapping"] = false, ["readOnly"] = false,
+						["tooltip"] = "Pulses per rotor revolution: 0.5-10, default 5. At 475 RPM: 1 = 7.9 Hz; 2 = 15.8 Hz; 5 = 39.6 Hz. Restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "editBoxSkin2"}},
+					["type"] = "EditBox",
+				},
+				["ffbRotorIntensityMultiplierLabel"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 275, ["x"] = 57, ["y"] = 310},
+						["enabled"] = true, ["text"] = "AH6L_Rotor vibration intensity multiplier",
+						["tooltip"] = "Multiplies the selected base strength: 1 = unchanged, 1.5 = 150%, 2 = 200%. Nonnegative; no software upper limit during calibration. Zero disables vibration. Hardware may saturate. Restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsCaptionSkin"}},
+					["type"] = "Static",
+				},
+				["ffbRotorIntensityMultiplierEditBox"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 140, ["x"] = 350, ["y"] = 310},
+						["enabled"] = true, ["tabOrder"] = 5, ["text"] = "",
+						["password"] = false, ["multiline"] = false, ["numeric"] = true,
+						["acceptDecimalPoint"] = true, ["textWrapping"] = false, ["readOnly"] = false,
+						["tooltip"] = "Intensity multiplier: nonnegative, default 1.0; no software upper limit during calibration. Values above 1 exceed 100% of the selected base strength. Global Off still disables everything. Restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "editBoxSkin2"}},
+					["type"] = "EditBox",
+				},
+				["buffetCameraShakeLabel"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 275, ["x"] = 57, ["y"] = 350},
+						["enabled"] = true, ["text"] = "Buffet camera shake",
+						["tooltip"] = "Cockpit/head shake from the existing VRS and high-angle regime-buffet cue, not cyclic movement. Independent of stick FFB. 0 disables it. Restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsCaptionSkin"}},
+					["type"] = "Static",
+				},
+				["buffetCameraShakeSlider"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 30, ["w"] = 210, ["x"] = 350, ["y"] = 347},
+						["enabled"] = true, ["tabOrder"] = 6, ["text"] = "",
+						["range"] = {["min"] = 0, ["max"] = 100}, ["step"] = 1, ["pageStep"] = 10,
+						["value"] = 50,
+						["tooltip"] = "Camera shake strength: 0-100%, default 50%. 0 = Off. Uses the same VRS/high-angle buffet activation and fade as the sound. DCS view/VR settings may also affect head motion. Restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "horzSliderSkin_options"}},
+					["type"] = "HorzSlider",
+				},
+				["buffetCameraShakeWidget"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 26, ["w"] = 55, ["x"] = 575, ["y"] = 349},
+						["enabled"] = true, ["text"] = "50", ["tooltip"] = "0 = Off; 100 = full strength",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsSliderValueSkin"}},
+					["type"] = "Static",
+				},
+				["cheatsLabel"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 600, ["x"] = 57, ["y"] = 395},
+						["enabled"] = true, ["text"] = "Cheats", ["tooltip"] = "Optional simulation aids",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "staticOptionsCaptionSkin"}},
+					["type"] = "Static",
+				},
+				["enableClipboardCheckbox"] = {
+					["params"] = {
+						["bounds"] = {["h"] = 24, ["w"] = 600, ["x"] = 57, ["y"] = 425},
+						["enabled"] = true, ["state"] = false, ["tabOrder"] = 7,
+						["text"] = "Enable clipboard",
+						["tooltip"] = "Cheat: Left Ctrl+V while hovering over MFK RTN or Trimble ENT pastes plain text into the active editor. Does not accept or store it. Disabled by default; restart the aircraft after changing.",
+						["visible"] = true, ["zindex"] = 0,
+					},
+					["skin"] = {["params"] = {["name"] = "checkBoxSkin_options"}},
+					["type"] = "CheckBox",
+				},
 				["nameLabel"] = {
 					["params"] = {
 						["bounds"] = {
@@ -81,7 +225,7 @@ dialog = {
 							["y"] = 42,
 						},
 						["enabled"] = true,
-						["text"] = "AH-6J",
+		["text"] = "AH-6L",
 						["tooltip"] = "",
 						["visible"] = true,
 						["zindex"] = 0,

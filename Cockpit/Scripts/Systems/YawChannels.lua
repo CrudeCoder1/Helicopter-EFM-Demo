@@ -1,0 +1,30 @@
+-- Native observation schema 1. DCS axes: forward/up/right; EFM: forward/right/down.
+-- Body states are held outer-frame inputs; component wrenches are frame means.
+-- Fin flow and TR memory are final-substep samples, explicitly named as such.
+return {
+ {"schema_revision","SCHEMA"},{"frame_sequence","SEQ"},{"efm_time_s","TIME"},{"frame_dt_s","DT"},
+ {"native_valid","VALID"},{"groups_valid","GROUPS_VALID"},{"mass_kg","MASS"},
+ {"cg_dcs_x_m","CG_X"},{"cg_dcs_y_m","CG_Y"},{"cg_dcs_z_m","CG_Z"},
+ {"inertia_dcs_xx_kgm2","I_XX"},{"inertia_dcs_yy_kgm2","I_YY"},{"inertia_dcs_zz_kgm2","I_ZZ"},
+ {"density_kgm3","RHO"},{"aero_density_slugft3","AERO_RHO"},
+ {"air_efm_vx_ms","VX"},{"air_efm_vy_ms","VY"},{"air_efm_vz_ms","VZ"},
+ {"body_p_rads","P"},{"body_q_rads","Q"},{"body_r_rads","R"},
+ {"body_pdot_rads2","P_DOT"},{"body_qdot_rads2","Q_DOT"},{"body_rdot_rads2","R_DOT"},
+ {"pitch_rad","PITCH"},{"roll_rad","ROLL"},{"pedal_raw","RAW_PEDAL"},{"pedal_effective","PEDAL"},
+ {"pedal_trim","PEDAL_TRIM"},{"pedal_trim_enabled","PEDAL_TRIM_ENABLED"},
+ {"collective","COLLECTIVE"},{"nr_pct","NR"},{"tr_impressed_pitch_deg","TR_PITCH"},
+ {"tr_final_thrust_lb","TR_THRUST"},{"tr_final_dw","TR_DW"},{"tr_final_lambda","TR_LAMBDA"},
+ {"tr_final_mux","TR_MUX"},{"tr_final_muz","TR_MUZ"},{"tr_final_load_torque_ftlb","TR_LOAD_TORQUE"},
+ {"fin_final_vx_fts","FIN_VX"},{"fin_final_vy_fts","FIN_VY"},{"fin_final_vz_fts","FIN_VZ"},
+ {"fin_final_angle_deg","FIN_BETA"},{"fin_final_air_y_fts","FIN_AIR_Y"},{"fin_final_air_z_fts","FIN_AIR_Z"},
+ {"frame_dcs_fx_n","FX"},{"frame_dcs_fy_n","FY"},{"frame_dcs_fz_n","FZ"},
+ {"frame_dcs_mx_nm","MX"},{"frame_dcs_my_nm","MY"},{"frame_dcs_mz_nm","MZ"},
+ {"frame_mr_my_nm","MR_MY"},{"frame_fuselage_my_nm","FUSE_MY"},{"frame_ht_my_nm","HT_MY"},
+ {"frame_fin_my_nm","FIN_MY"},{"frame_tr_my_nm","TR_MY"},
+ {"frame_mr_mx_nm","MR_MX"},{"frame_fuselage_mx_nm","FUSE_MX"},{"frame_ht_mx_nm","HT_MX"},
+ {"frame_fin_mx_nm","FIN_MX"},{"frame_tr_mx_nm","TR_MX"},
+ {"frame_mr_fz_n","MR_FZ"},{"frame_fuselage_fz_n","FUSE_FZ"},{"frame_ht_fz_n","HT_FZ"},
+ {"frame_fin_fz_n","FIN_FZ"},{"frame_tr_fz_n","TR_FZ"},
+ {"substeps","SUBSTEPS"},{"speed_guard","SPEED_GUARD"},{"transport_fallback","TRANSPORT_FALLBACK"},
+ {"budget_limited","BUDGET_LIMITED"},{"blade_guard_scale","BLADE_SCALE"},{"blade_guard_invalid","BLADE_INVALID"},
+}

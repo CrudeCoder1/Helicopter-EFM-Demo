@@ -8,9 +8,10 @@ join(res.keyCommands,{
 
 -- Systems
 	{down = device_commands.starterButton, up = device_commands.starterButton, value_down = 1.0, value_up = 0.0, name = _('Starter Button'), category = _('Systems')},
-    {down = Keys.ThrottleCutoff, name = _('Throttle Idle Cutoff'), category = _('Systems')},
+    {down = Keys.ThrottleCutoff, name = _('Throttle Idle Stop - Toggle'), category = _('Systems')},
 	{pressed = Keys.ThrottleIncrease, up = Keys.ThrottleStop,  name = _('Throttle Up'), category = _('Systems')},
     {pressed = Keys.ThrottleDecrease, up = Keys.ThrottleStop,  name = _('Throttle Down'), category = _('Systems')},
+    {down = Keys.RotorBrakeToggle, name = _('AH6L_Rotor Brake - Toggle'), category = _('Systems')},
     {down = Keys.BattSwitch, name = _('Battery Switch'), category = _('Systems')}, 
 	{down = Keys.ExtPwrSwitch, name = _('External Power Switch'), category = _('Systems')}, 
 	
@@ -19,13 +20,15 @@ join(res.keyCommands,{
 -- Weapons                                                                        
     {down = device_commands.GunTrigger, up = device_commands.GunTrigger,cockpit_device_id = devices.WEAPON_SYSTEM,value_down = 1.0, value_up = 0.0, name = _('Gun Fire Trigger'), category = _('Weapons')},
     {down = device_commands.RocketFireButton, up = device_commands.RocketFireButton,cockpit_device_id = devices.WEAPON_SYSTEM,value_down = 1.0, value_up = 0.0, name = _('Rocket Fire Button'), category = 'Weapons'},	
-	{down = Keys.MasterArmToggle, name = _('Master Arm Toggle'), category = _('Weapons')},
+	{down = Keys.MasterArmToggle, name = _('Master Arm - Toggle'), category = _('Weapons Panel')},
 	
 -- Lighting
-    {down = Keys.LandingLight, 							name = _('Landing Light'),	category = _('Lighting')},
+    {down = Keys.LandingLight, 							name = _('Pilot Landing Light - Toggle'),	category = _('Lighting Panel')},
 	
 -- Others
 	{down 	= iCommandPlaneEject, 				 name = _('Eject (3 times)'), category = _('General')},
+	{down = device_commands.DebugToggle, cockpit_device_id = devices.AVIONICS, value_down = 1.0, name = _('Debug Readout On/Off'), category = _('General')},
+	{down = device_commands.DebugMarker, cockpit_device_id = devices.AVIONICS, value_down = 1.0, name = _('Mark Debug CSV Event'), category = _('General')},
 	
 -- Night Vision Goggles
 	{down = iCommandViewNightVisionGogglesOn,	 name = _('Toggle Night Vision Goggles'), 	category = _('NVG')},
@@ -54,17 +57,15 @@ join(res.keyCommands,{
 	{pressed = Keys.trimDown, name = _('Cyclic Trim Down'), category = _('Flight Control')},
 	{pressed = Keys.trimLeft, name = _('Cyclic Trim Left'), category = _('Flight Control')},
 	{pressed = Keys.trimRight, name = _('Cyclic Trim Right'), category = _('Flight Control')},
+
+	{down = Keys.trimHere, up = Keys.trimHere, value_down = 1.0, value_up = 0.0, name = _('Trim (sim aid: Instant press / FFB hold-release; mode in Special Options)'), category = _('Flight Control')},
+	{down = Keys.trimReset, name = _('Trimmer Reset (sim aid, not in the real aircraft)'), category = _('Flight Control')},
 })
 
 -- joystick axis 
 join(res.axisCommands,{
-    {action = iCommandViewHorizontalAbs			, name = _('Absolute Camera Horizontal View')},
-    {action = iCommandViewVerticalAbs			, name = _('Absolute Camera Vertical View')},
-    {action = iCommandViewZoomAbs				, name = _('Zoom View')},
-    {action = iCommandViewRollAbs 				, name = _('Absolute Roll Shift Camera View')},
-    {action = iCommandViewHorTransAbs 			, name = _('Absolute Horizontal Shift Camera View')},
-    {action = iCommandViewVertTransAbs 			, name = _('Absolute Vertical Shift Camera View')},
-    {action = iCommandViewLongitudeTransAbs 	, name = _('Absolute Longitude Shift Camera View')},
+	-- Camera axes already come from common_joystick_binding.lua; do not add
+	-- a second row with the same action/name/saved-profile identity.
 	
 {combos = defaultDeviceAssignmentFor("roll")	, action = iCommandPlaneRoll,			name = _('Roll Cyclic')},
 {combos = defaultDeviceAssignmentFor("pitch")	, action = iCommandPlanePitch,			name = _('Pitch Cyclic')},
@@ -72,5 +73,44 @@ join(res.axisCommands,{
 {combos = defaultDeviceAssignmentFor("thrust")	, action = iCommandPlaneThrustCommon,	name = _('Collective')},
 {action = Keys.throttleAxis,	name = _('Throttle')},
 
+})
+-- One shared catalogue keeps keyboard and HOTAS actions/IDs in sync.
+local cockpitKeys, cockpitAxes = dofile(cockpit.."CockpitBindings.lua").profile(_)
+join(res.keyCommands, cockpitKeys)
+join(res.axisCommands, cockpitAxes)
+join(res.keyCommands,dofile(cockpit.."TGP/bindings.lua").profile(_,false))
+join(res.axisCommands,dofile(cockpit.."TGP/bindings.lua").axes(_))
+join(res.keyCommands,dofile(cockpit.."Radios/Stock/bindings.lua").profile(_,devices.P_INTERCOM_PANEL))
+-- TEMPORARY skid-damage trial: deliberately unassigned; restart to restore.
+join(res.keyCommands, {
+    {down=10090, up=10090, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Remove LEFT skid"), category=_("Skid damage test (temporary)")},
+    {down=10091, up=10091, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Remove RIGHT skid"), category=_("Skid damage test (temporary)")},
+})
+-- TEMPORARY component flight-test commands; deliberately unassigned.
+join(res.keyCommands, {
+    {down=10092, up=10092, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Engine core integrity 50 percent"), category=_("Component damage test (temporary)")},
+    {down=10093, up=10093, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Engine core FAILURE"), category=_("Component damage test (temporary)")},
+    {down=10094, up=10094, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Engine OIL LEAK (full)"), category=_("Component damage test (temporary)")},
+    {down=10095, up=10095, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Main drive DISCONNECT"), category=_("Component damage test (temporary)")},
+    {down=10096, up=10096, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - Damage STATUS"), category=_("Component damage test (temporary)")},
+    {down=10097, up=10097, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - MAIN fuel leak MINOR"), category=_("Component damage test (temporary)")},
+    {down=10098, up=10098, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - MAIN fuel leak MODERATE"), category=_("Component damage test (temporary)")},
+    {down=10099, up=10099, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - MAIN fuel leak SEVERE"), category=_("Component damage test (temporary)")},
+    {down=10100, up=10100, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - AFT fuel leak MINOR"), category=_("Component damage test (temporary)")},
+    {down=10101, up=10101, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - AFT fuel leak MODERATE"), category=_("Component damage test (temporary)")},
+    {down=10102, up=10102, value_down=1.0, value_up=0.0,
+     name=_("TEST ONLY - AFT fuel leak SEVERE"), category=_("Component damage test (temporary)")},
 })
 return res

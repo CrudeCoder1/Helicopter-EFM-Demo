@@ -1,0 +1,21 @@
+* text=auto eol=lf
+*.cpp text eol=lf
+*.h text eol=lf
+*.py text eol=lf
+*.lua text eol=lf
+*.md text eol=lf
+*.json text eol=lf
+*.vcxproj text eol=lf
+*.props text eol=lf
+*.targets text eol=lf
+*.sln text eol=crlf
+*.blend binary
+*.edm binary
+*.fbx binary
+*.dds binary
+*.tga binary
+*.png binary
+*.wav binary
+*.ogg binary
+*.miz binary
+*.ttf binary

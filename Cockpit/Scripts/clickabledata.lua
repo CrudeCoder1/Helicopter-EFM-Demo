@@ -30,19 +30,23 @@ elements["PNT_155"]	= default_2_position_tumb(_("Throttle Cutoff"),	devices.EFM_
 -- Weapons panel
 elements["PNT_59"]	= default_2_position_tumb(_("AMS Power Switch, OFF/ON"),			devices.WEAPON_SYSTEM,	device_commands.AMSPwrSw,	59)
 elements["PNT_61"]	= default_2_position_tumb(_("Master Arm Switch, SAFE/ARM"),			devices.WEAPON_SYSTEM,	device_commands.MasterArm,	61)
-elements["PNT_66"]	= default_2_position_tumb(_("Rocket Single/Ripple Switch, SINGLE/RIPPLE"),	devices.WEAPON_SYSTEM, 	device_commands.RippleSw,	66)
-elements["PNT_65"]	= default_2_position_tumb(_("Rocket Pair/Single Switch, PAIR/SINGLE"),	devices.WEAPON_SYSTEM, 	device_commands.PairSw,	65)
+elements["PNT_66"]	= default_2_position_tumb(_("Rocket/Missile Single/Ripple Switch, SINGLE/RIPPLE"),	devices.WEAPON_SYSTEM, 	device_commands.RippleSw,	66)
+elements["PNT_65"]	= default_2_position_tumb(_("Rocket/Missile Pair/Single Switch, PAIR/SINGLE"),	devices.WEAPON_SYSTEM, 	device_commands.PairSw,	65)
 elements["PNT_68"]	= default_2_position_tumb(_("Pylon Jettison Switch, SAFE/JETTISON"),	devices.WEAPON_SYSTEM, 	device_commands.JettSw,		68)
 elements["PNT_67"]	= default_red_cover(_("Pylon Jettison Switch Cover"),	devices.WEAPON_SYSTEM, 	device_commands.JettSwCover,		67)
-elements["PNT_63"]	= default_3_position_tumb(_("Rocket Side Selector, LEFT/BOTH/RIGHT"),	devices.WEAPON_SYSTEM,	device_commands.RocketSelector,	63)
+elements["PNT_63"]	= default_3_position_tumb(_("Rocket/Missile Side Selector, LEFT/BOTH/RIGHT"),	devices.WEAPON_SYSTEM,	device_commands.RocketSelector,	63)
 elements["PNT_60"]	= default_axis_limited(_("AMS Button Brightness Knob"), 		devices.WEAPON_SYSTEM, device_commands.AMSbuttonBrght, 60, 1)
 
-elements["PNT_113"]	= default_2_position_tumb(_("Left Gun Power Switch, OFF/POWER"), devices.WEAPON_SYSTEM, 	device_commands.LftGunPwr,		113)
-elements["PNT_114"]	= default_2_position_tumb(_("Left Gun Arm Switch, OFF/ARM"),	 devices.WEAPON_SYSTEM, 	device_commands.LftGunArm,		114)
-elements["PNT_116"]	= default_2_position_tumb(_("Right Gun Power Switch, OFF/POWER"),devices.WEAPON_SYSTEM, 	device_commands.RhtGunPwr,		116)
-elements["PNT_117"]	= default_2_position_tumb(_("Right Gun Arm Switch, OFF/ARM"),	 devices.WEAPON_SYSTEM, 	device_commands.RhtGunArm,		117)
+-- Existing PWR/ARM command names are retained for saved-control compatibility;
+-- PWR gates the entire side; ARM gates rockets/missiles; CLEAR/NORM gates guns.
+elements["PNT_113"]	= default_2_position_tumb(_("Left Station Power Switch, OFF/PWR (all left weapons)"), devices.WEAPON_SYSTEM, device_commands.LftGunPwr, 113)
+elements["PNT_114"]	= default_2_position_tumb(_("Left Station Arm Switch, OFF/ARM (left rockets/missiles; Stinger seeker)"), devices.WEAPON_SYSTEM, device_commands.LftGunArm, 114)
+elements["PNT_115"]	= default_2_position_tumb(_("Left Gun Mode Switch, CLEAR/NORM (CLEAR inhibits gunfire)"), devices.WEAPON_SYSTEM, device_commands.LftGunMode, 115)
+elements["PNT_116"]	= default_2_position_tumb(_("Right Station Power Switch, OFF/PWR (all right weapons)"), devices.WEAPON_SYSTEM, device_commands.RhtGunPwr, 116)
+elements["PNT_117"]	= default_2_position_tumb(_("Right Station Arm Switch, OFF/ARM (right rockets/missiles; Stinger seeker)"), devices.WEAPON_SYSTEM, device_commands.RhtGunArm, 117)
+elements["PNT_118"]	= default_2_position_tumb(_("Right Gun Mode Switch, CLEAR/NORM (CLEAR inhibits gunfire)"), devices.WEAPON_SYSTEM, device_commands.RhtGunMode, 118)
 
-elements["PNT_170"]	= default_button(_("Rocket Fire Button"),devices.WEAPON_SYSTEM,device_commands.RocketFireButton,170)
+elements["PNT_170"]	= default_button(_("Rocket/Missile Fire Button"),devices.WEAPON_SYSTEM,device_commands.RocketFireButton,170)
 elements["PNT_171"]	= default_button(_("Gun Trigger"),devices.WEAPON_SYSTEM,device_commands.GunTrigger,171)
 
 -- RWR
@@ -86,7 +90,7 @@ elements["PNT_26"] = switch_button_3pos_2(_("VIDS Digit Switch, OFF/NORM/TST"),	
 elements["PNT_27"] = default_axis_limited(_("VIDS Brightness Knob"), 		 		devices.VIDS, device_commands.VIDSbrtKnob, 27, 1)
 
 
-elements["PNT_151"]	= default_2_position_tumb(_("Rotor Brake Handle, ON/OFF"),			devices.EFM_HELPER, device_commands.rotorBrake,	151)
+elements["PNT_151"]	= default_2_position_tumb(_("AH6L_Rotor Brake Handle, ON/OFF"),			devices.EFM_HELPER, device_commands.rotorBrake,	151)
 
 
 --- VHF AN/ARC-186 control panel
@@ -111,16 +115,25 @@ elements["PNT_102"] = springloaded_3_pos_tumb(_("ARC-182 Frequency Tenths"),	dev
 elements["PNT_101"] = springloaded_3_pos_tumb(_("ARC-182 Frequency Hundredths"),	devices.RADIO_2, device_commands.ARC182_freqHundredths,	device_commands.ARC182_freqHundredths, 101)
 elements["PNT_100"] = default_2_position_tumb(_("ARC-182 AM/FM Mode Switch, AM/FM"),	devices.RADIO_2, device_commands.ARC182_AMFM,		100)
 elements["PNT_95"] = default_axis(_("ARC-182 Volume"),						devices.RADIO_2, device_commands.ARC182_vol,		95)
-elements["PNT_98"] = multiposition_switch(_("ARC-182 Mode Control Selector, OFF/T+R/T+R&G/DF/TEST"),	devices.RADIO_2, device_commands.ARC182_mode,	98, 5, 0.25, false, 0, 3, false)
+elements["PNT_98"] = multiposition_switch(_("ARC-182 Mode Control Selector, OFF/T+R/T+R&G/DF/TEST (DF feeds ARGUS ADF)"), devices.RADIO_2, device_commands.ARC182_mode, 98, 5, 0.25, false, 0, 3, false)
 elements["PNT_99"] = default_axis(_("ARC-182 Brightness"),					devices.RADIO_2, device_commands.ARC182_brightness,		99)
 elements["PNT_96"] = multiposition_switch(_("ARC-182 Frequency Mode Knob"),	 devices.RADIO_2, device_commands.ARC182_FreqSelType, 96, 4, 0.2, false, 0.2, 3, false)
 elements["PNT_97"] = multiposition_switch(_("ARC-182 Channel Selector Knob"),devices.RADIO_2, device_commands.ARC182_ChannelSel, 97, 30, 1/30, false, 0, 3, true)
+
+-- ARC-210: existing model arguments/connectors; conventional modes only.
+elements["PNT_106"] = default_axis(_("ARC-210 Volume"), devices.RADIO_3, device_commands.ARC210_volume, 106)
+elements["PNT_107"] = multiposition_switch(_("ARC-210 Function: OFF/TEST/TR+G/TR/ADF/CHNG PRST (ZRO pull unsupported)"), devices.RADIO_3, device_commands.ARC210_function, 107, 6, 1/6, false, 1/6, 3, false)
+elements["PNT_110"] = multiposition_switch(_("ARC-210 Frequency Mode: AJ/M and AJ unsupported / MAR / PRST / MAN / 243 / 121"), devices.RADIO_3, device_commands.ARC210_freqMode, 110, 7, 1/6, false, 0, 3, false)
+elements["PNT_111"] = multiposition_switch(_("ARC-210 CHAN/FREQ: turn to tune selected digit/channel"), devices.RADIO_3, device_commands.ARC210_tune, 111, 20, .05, false, 0, 1, true)
+elements["PNT_109"] = default_button(_("ARC-210 Cursor: select frequency digit"), devices.RADIO_3, device_commands.ARC210_cursor, 109)
+elements["PNT_108"] = default_button(_("ARC-210 Display: frequency/channel, AM/FM page"), devices.RADIO_3, device_commands.ARC210_page, 108)
+elements["PNT_112"] = default_button(_("ARC-210 LOAD: save preset in CHNG PRST; toggle AM/FM on modulation page"), devices.RADIO_3, device_commands.ARC210_load, 112)
 
 -- Pilot ICS Panel
 elements["PNT_128"] = default_axis(_("Pilot ICS Master Volume"),		    devices.P_INTERCOM_PANEL, device_commands.P_ICS_MastVol,	128)
 elements["PNT_129"] = default_axis(_("Pilot Monitor 1 Volume (ARC-186)"),	devices.P_INTERCOM_PANEL, device_commands.P_ICS_MON1,		129)
 elements["PNT_130"] = default_axis(_("Pilot Monitor 2 Volume (ARC-182)"),	devices.P_INTERCOM_PANEL, device_commands.P_ICS_MON2,		130)
-elements["PNT_131"] = default_axis(_("Pilot Monitor 3 Volume (ARC-210)"),	devices.P_INTERCOM_PANEL, device_commands.P_ICS_MON3,		131)
+elements["PNT_131"] = default_axis(_("Pilot Monitor 3 Volume (ARC-210)"), devices.P_INTERCOM_PANEL, device_commands.P_ICS_MON3, 131)
 --elements["PNT_132"] = default_axis(_("Pilot Monitor 5 Volume (SABER)(No function)"),	devices.P_INTERCOM_PANEL, device_commands.P_ICS_MON5,		132)
 --elements["PNT_133"] = default_axis(_("Pilot Monitor NAV A Volume (VAW)(No function)"),	devices.P_INTERCOM_PANEL, device_commands.P_ICS_MONA,		133)
 --elements["PNT_124"] = multiposition_switch(_("Pilot ICS Function Selector, OFF/NORM/VOX/HOT MIC"),	devices.P_INTERCOM_PANEL, device_commands.P_ICS_Function,	124, 4, 0.25, false, 0, 3, false)

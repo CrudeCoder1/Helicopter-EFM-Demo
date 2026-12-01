@@ -1,0 +1,15 @@
+{
+  "wRadio_sha256": "0d0d706b8a37d395e121f63b9b0850e2293bdc404e863e85f76790ac177956cf",
+  "CockpitBase": {
+    "receiver": ["?getReceiver@avReceiver@cockpit@@QEBAPEAVwRadioReceiver@@XZ", "0x3b4c70"]
+  },
+  "wRadio": {
+    "frequency": ["?getFrequency@wRadioDevice@@QEBANXZ", "0x27870"],
+    "modulation": ["?getModulation@wRadioDevice@@QEBA?AW4wModulation@@XZ", "0x27930"],
+    "on": ["?isOn@wRadioDevice@@QEBA_NXZ", "0x27ae0"],
+    "signals": ["?getTransmitters@wRadioReceiver@@QEBAAEBV?$map@PEBVwRadioTransmitter@@NU?$less@PEBVwRadioTransmitter@@@std@@V?$allocator@U?$pair@QEBVwRadioTransmitter@@N@std@@@ed@@@std@@XZ", "0x27840"],
+    "flags": ["?getSignals@wRadioTransmitter@@QEBA_KXZ", "0x279c0"],
+    "noise": ["?getNoiseLevel@wRadioReceiver@@QEBANXZ", "0x27950"],
+    "position": ["?Position@wRadioDevice@@UEBA?AV?$wPosition3@M@@XZ", "0x8c4b0"]
+  }
+}

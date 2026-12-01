@@ -1,0 +1,7 @@
+model = {
+	lods = {		
+		{"AH-6L.edm",10000.000000},
+		
+	};
+	collision_shell = "AH-6L_Collision.edm";
+}

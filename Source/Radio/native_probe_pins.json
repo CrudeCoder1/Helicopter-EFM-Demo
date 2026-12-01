@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "status": "read_only_probe_not_radio_replacement",
+  "CockpitBase_sha256": "78768f59241deff86177b74a1c99658b99aa43592101d9ee657a94046e13f570",
+  "lua_sha256": "8a228b5437520bc8dda3e77aac7bb7f81c10d23f0747adbcbafe95647533b755",
+  "functions": {
+    "context": ["?get_context@ccContextRelatedObject@cockpit@@QEBAPEAVccCockpitContext@2@XZ", "0x2c8fd0"],
+    "binding_context": ["?binding_context@cockpit@@YAPEAVccCockpitContext@1@XZ", "0x2dc690"],
+    "device": ["?get_wide_device@ccCockpitContext@cockpit@@QEAAPEAVavDevice@2@I@Z", "0x2c9180"],
+    "id": ["?ID@avDevice@cockpit@@QEBAEXZ", "0x2ca240"],
+    "communicator": ["?getCommunicator@avBaseRadio@cockpit@@QEAAAEAVavCommunicator@2@XZ", "0x346290"],
+    "commanded_hz": ["?getCommandedFrequency@avReceiver@cockpit@@QEBANXZ", "0x3b4c30"],
+    "communicator_on": ["?isOn@avCommunicator@cockpit@@QEBA_NXZ", "0x3d66b0"],
+    "radio_index": ["?getRadioIdBy_avDevice_id@HumanRadiosKeeper@cockpit@@CAHI@Z", "0x3be820"],
+    "receiver_by_index": ["?getReceiver@HumanRadiosKeeper@cockpit@@CAPEAVavReceiver@2@_KH@Z", "0x3bea50"],
+    "receiver_count": ["?getRegisteredReceiversCount@HumanRadiosKeeper@cockpit@@SAHXZ", "0x3beb30"]
+  },
+  "vtables": {
+    "lua_device": ["??_7avLuaDevice@cockpit@@6BccContextRelatedObject@1@@", "0x546d08"],
+    "intercom": ["??_7avIntercom@cockpit@@6BccContextRelatedObject@1@@", "0x5523f8"],
+    "radio": ["??_7avDefaultLuaRadio@cockpit@@6BccContextRelatedObject@1@@", "0x551ca8"],
+    "communicator": ["??_7avCommunicator@cockpit@@6B@", "0x5530e0"]
+  }
+}

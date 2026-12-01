@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+<ItemGroup Label="ProjectConfigurations"><ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration><ProjectConfiguration Include="Release|x64"><Configuration>Release</Configuration><Platform>x64</Platform></ProjectConfiguration></ItemGroup>
+<PropertyGroup Label="Globals"><ProjectGuid>{07F39734-0208-575F-BE6A-803CEF8BCA34}</ProjectGuid><ProjectName>AH6L</ProjectName><WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion></PropertyGroup>
+<Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+<PropertyGroup Label="Configuration"><ConfigurationType>DynamicLibrary</ConfigurationType><UseDebugLibraries>false</UseDebugLibraries><CharacterSet>Unicode</CharacterSet><PlatformToolset>v143</PlatformToolset><PlatformToolset Condition="Exists('$(VCTargetsPath)\Platforms\x64\PlatformToolsets\v145\Toolset.props')">v145</PlatformToolset></PropertyGroup>
+<Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+<Import Project="..\..\Build\Project.props" />
+<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(ProjectDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories><PreprocessorDefinitions>FM_EXPORTS;AH6L_SKID_TEST_COMMANDS=1;AH6L_COMPONENT_DAMAGE_CANDIDATE=1;AH6L_DAMAGE_CAUSES_CANDIDATE=1;AH6L_SEPARATION_CANDIDATE=1;R13_ENGINE_TIME=1;R13_FRICTION=1;R13_TAIL_POWER=1;R13_FLAP=0;R13_DENSITY=1;%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>
+<ItemGroup><ClCompile Include="AH6.cpp" /><ClCompile Include="dllmain.cpp" /><ClCompile Include="FlightModel\Aero.cpp" /><ClCompile Include="FlightModel\BladeLoadingDiagnostics.cpp" /><ClCompile Include="FlightModel\Profiles\ExperimentalAero.cpp" /><ClCompile Include="FlightModel\Profiles\ExperimentalEmpennage.cpp" /><ClCompile Include="FlightModel\Profiles\ExperimentalSubsteps.cpp" /><ClCompile Include="FlightModel\YawDiagnostics.cpp" /><ClCompile Include="stdafx.cpp" /></ItemGroup>
+<Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

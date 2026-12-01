@@ -1,4 +1,4 @@
-function skidSuspension(collisionLine, arg)
+function skidSuspension(collisionLine, arg, damageElement)
 	return{
 			self_attitude					= false,
 			yaw_limit						= math.rad(0.0),
@@ -26,7 +26,7 @@ function skidSuspension(collisionLine, arg)
 			arg_amortizer		= arg,
 			arg_wheel_yaw		= -1,
 			arg_wheel_rotation	= -1,
-			damage_element		= 83,
+			damage_element		= damageElement,
 			collision_shell_name = collisionLine,
 	}
 end
@@ -37,10 +37,10 @@ EFM = {
     moment_of_inertia = {458, 1008, 1242, 129},--{446, 979, 1219, 128},  -- moment of inertia of empty aircraft (Ixx,Iyy,Izz,Ixz DCS axis)/(Ix,Iz,Iy,Ixy normal axis) [kg*m^2]  
 	
 	suspension = { 
-		skidSuspension("ELEVATOR_L_OUT", 1),
-		skidSuspension("ELEVATOR_R_OUT", 343),
-		skidSuspension("Line_STABIL_L", 6),
-		skidSuspension("Line_STABIL_R", 4),		
+		skidSuspension("ELEVATOR_L_OUT", 1, 49), -- left front
+		skidSuspension("ELEVATOR_R_OUT", 343, 50), -- right front
+		skidSuspension("Line_STABIL_L", 6, 47), -- left rear
+		skidSuspension("Line_STABIL_R", 4, 48), -- right rear
 	}, 
     disable_built_in_oxygen_system  = false, -- set this to false to enable hypoxia effects, etc
 }

@@ -15,7 +15,7 @@ TRIMBLE_Green = {10,230,10,220}
 symbol_pixels_x =  44.0 * 2
 symbol_pixels_y =  72.0 * 2
 local font_desc = {
-	texture     = LockOn_Options.script_path.."../Textures/Avionics/font_Argus7000.tga",
+	texture     = LockOn_Options.script_path.."../Textures/Avionics/AH6L_font_Argus7000.tga",
 	size        = {7, 7},
 	resolution  = {1024, 1024},
 	default     = {symbol_pixels_x, symbol_pixels_y},
@@ -71,7 +71,7 @@ local font_desc = {
 		 [48]  = {94 ,  symbol_pixels_x, symbol_pixels_y}} -- ^
 }
 --]]
-TrimbleFont = MakeFont({used_DXUnicodeFontData = "AH6J_LED_MATRIX_FONT"}, TRIMBLE_Green)
+TrimbleFont = MakeFont({used_DXUnicodeFontData = "AH6L_LED_MATRIX_FONT"}, TRIMBLE_Green)
 
 
 stringdefDefault = {0.007, 0.007*0.65, -0.0003, 0}-- {size vertical, size horizontal, horizontal spacing, vert spacing}

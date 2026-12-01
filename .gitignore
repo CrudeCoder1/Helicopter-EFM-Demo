@@ -1,6 +1,17 @@
-EFM Source Code/.vs
-EFM Source Code/EFM/x64
-bin/AH6J.exp
-bin/AH6J.lib
-bin/AH6J.pdb
-.vscode
+# Generated output belongs in the configured external output directory.
+/.vs/
+/.vscode/
+**/__pycache__/
+*.pyc
+*.dll
+*.lib
+*.exp
+*.obj
+*.pdb
+*.ilk
+*.log
+*.vcxproj.user
+*.blend1
+*.blend2
+/Build/Local.props
+/out/

@@ -34,6 +34,9 @@ Keys =
 	trimDown			= counter(),
 	trimLeft			= counter(),
 	trimRight			= counter(),
+	trimHere			= counter(),	-- Trim: Instant press / FFB hold-release; no centre wait
+	trimReset			= counter(),	-- Trimmer reset
+	RotorBrakeToggle	= counter(),	-- Rotor brake handle on/off
 
 	iCommandPlane_ShowControls = 851;--need this bc show controls is in common_keyboard_binding
 }
@@ -169,6 +172,23 @@ device_commands = { -- commands for lua
 	TNL_CALC = counter(),
 	TNL_AUX = counter(),
 	TNL_MSG = counter(),
+
+	DebugToggle = counter(),	-- debug readout on/off (Avionics.lua)
+	DebugDensityToggle = counter(),	-- debug: air density effect on/off in flight (Avionics.lua / EFM)
+	DebugMarker = counter(),	-- write a marked debug CSV sample (Avionics.lua)
+
+	-- Append only: existing cockpit/native/input command IDs must not move.
+	LftGunMode = counter(), -- left third switch: CLEAR (0) / NORM (1)
+	RhtGunMode = counter(), -- right third switch: CLEAR (0) / NORM (1)
+	ARC210_volume = counter(),
+	ARC210_function = counter(),
+	ARC210_freqMode = counter(),
+	ARC210_tune = counter(),
+	ARC210_cursor = counter(),
+	ARC210_page = counter(),
+	ARC210_load = counter(),
+	ARC210_modulation = counter(),
+	ARC210_squelch = counter(),
 }
 
 

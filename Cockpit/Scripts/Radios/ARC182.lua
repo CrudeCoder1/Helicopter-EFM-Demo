@@ -47,6 +47,23 @@ local testOn = false
 local radio2Channels = get_aircraft_mission_data("Radio")[2].channels
 local squelchOn = false
 local switchOn = false
+local operatingMode = 0
+local modulation = 0
+local dfSelected = get_param_handle('ARC182_DF_SELECTED')
+local tunedHz = get_param_handle('ARC182_TUNED_HZ')
+local tunedModulation = get_param_handle('ARC182_MODULATION')
+local tuningRevision = get_param_handle('ARC182_TUNING_REVISION')
+local revision,lastHz,lastMode,lastModulation = 0,256000000,0,0
+dfSelected:set(0);tunedHz:set(lastHz);tunedModulation:set(0);tuningRevision:set(0)
+local function publishTuning()
+    local hz=dev:get_frequency()
+    if type(hz)~='number' or hz~=hz or math.abs(hz)==math.huge then hz=0 end
+    if hz~=lastHz or operatingMode~=lastMode or modulation~=lastModulation then
+        revision=revision+1;lastHz,lastMode,lastModulation=hz,operatingMode,modulation
+        tunedHz:set(hz);tunedModulation:set(modulation);tuningRevision:set(revision)
+    end
+    dfSelected:set(operatingMode==.75 and 1 or 0)
+end
 
 function post_initialize()
 	dev:performClickableAction(device_commands.ARC182_AMFM, 1)
@@ -88,8 +105,10 @@ function SetCommand(command,value)
 		freqHundredths = freqHundredths + 25*value
 		freqHundredths = limit(freqHundredths, 0, 75)
 	elseif command == device_commands.ARC182_AMFM then
-		dev:set_modulation(1- value) 
+		modulation = 1-value
+		dev:set_modulation(modulation)
 	elseif command == device_commands.ARC182_mode then
+		operatingMode = value
 		switchOn = value > 0
 		testOn = value == 1
 	elseif command == device_commands.ARC182_brightness then
@@ -142,6 +161,7 @@ function SetCommand(command,value)
 		display_frequency:set(888888)
 		ARC182_DECIMAL:set(1)
 	end
+	publishTuning() -- receiver control metadata only; no invented DF output
 	--print_message_to_user(dev:get_frequency())
 	--print_message_to_user(chanFreq)
 end
