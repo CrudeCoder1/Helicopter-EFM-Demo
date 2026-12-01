@@ -1,5 +1,6 @@
 """Small contributor checks: runtime layout, build configuration and packaging."""
 import importlib.util
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -16,7 +17,8 @@ sys.path.insert(0, str(ROOT/'Build'))
 import assemble
 import build
 import package
-import prepare_native
+import native_bundle
+from bundle_fixture import make_bundle
 
 
 class PublicChecks(unittest.TestCase):
@@ -51,7 +53,7 @@ class PublicChecks(unittest.TestCase):
     def test_visual_studio_projects_are_portable_and_select_current_fm(self):
         ns = {'m': 'http://schemas.microsoft.com/developer/msbuild/2003'}
         projects = list(ROOT.rglob('*.vcxproj'))
-        self.assertEqual(len(projects), 7)
+        self.assertEqual(len(projects), 3)
         for path in projects:
             tree = ET.parse(path)
             for item in tree.findall('.//m:ClCompile[@Include]', ns)+tree.findall('.//m:ProjectReference', ns):
@@ -70,15 +72,54 @@ class PublicChecks(unittest.TestCase):
             if path.is_file() and path.suffix.lower() in ('.py', '.cpp', '.h', '.lua', '.json', '.md', '.props', '.vcxproj', '.yml'):
                 self.assertIsNone(private.search(path.read_text(encoding='utf-8-sig')), str(path.relative_to(ROOT)))
 
-    def test_exact_host_gate_rejects_unsupported_build_before_output(self):
-        output = self.scratch()/'no_output'
-        class UnsupportedImage:
-            def __init__(self, path):
-                self.data = b'unsupported host fixture'
-        with patch.object(prepare_native, 'PE', UnsupportedImage):
-            with self.assertRaisesRegex(ValueError, 'Unsupported DCS binary'):
-                prepare_native.prepare(Path('unused'), output, Path('unused'))
-        self.assertFalse(output.exists())
+    def test_aircraft_build_has_no_native_source_or_simulator_dependency(self):
+        generator = (ROOT/'Build/generate_projects.py').read_text()
+        for name in ('NativeSDK', 'prepare_native.py', 'Source/TGP', 'DCSRoot'):
+            self.assertNotIn(name, generator)
+        self.assertFalse((ROOT/'ThirdParty/DCS-Avionics').exists())
+        self.assertFalse((ROOT/'Build/prepare_native.py').exists())
+
+    def test_aircraft_docs_keep_producer_implementation_in_component_source(self):
+        documents = [ROOT/'README.md', ROOT/'AGENTS.md', *(ROOT/'Doc').glob('*.md')]
+        producer_details = ('globalWorldManager', 'NativeProfilesBuild.h',
+                            'Build/prepare_native.py', 'Build/check_compatibility.py',
+                            'Build/native_profiles.json', 'Source/Compatibility/WindowsIdentity.h')
+        for path in documents:
+            text = path.read_text(encoding='utf-8')
+            for detail in producer_details:
+                self.assertNotIn(detail, text, str(path.relative_to(ROOT)))
+        readme = (ROOT/'README.md').read_text(encoding='utf-8')
+        for notice in ('DCS-Avionics', 'paweljarosz82', 'GPL', 'corresponding-source'):
+            self.assertIn(notice, readme)
+
+    def test_delivery_docs_and_relative_markdown_links_are_current(self):
+        documents = [*ROOT.glob('*.md'), *(ROOT/'Doc').glob('*.md'), ROOT/'Assets/README.md']
+        for path in documents:
+            text = path.read_text(encoding='utf-8')
+            self.assertNotIn('NativeAvionics.md', text, str(path))
+            self.assertNotIn('-native-source.zip', text, str(path))
+            self.assertNotIn('-native-bundle.json', text, str(path))
+            for link in re.findall(r'\]\(([^\s)]+)\)', text):
+                if '://' in link or link.startswith(('#', 'mailto:')):
+                    continue
+                self.assertTrue((path.parent/link.split('#')[0]).exists(), (path, link))
+        releases = (ROOT/'Doc/GitLabReleases.md').read_text(encoding='utf-8')
+        self.assertIn('one delivery zip', releases.lower())
+        self.assertIn('Source/NativeAvionics/', releases)
+        self.assertNotIn('$source =', releases)
+
+    def test_native_loaders_use_prefix_free_dlls_and_matching_lua_exports(self):
+        entry = (ROOT/'entry.lua').read_text()
+        binaries = re.search(r'binaries\s*=\s*\{(.*?)\}', entry, re.S).group(1)
+        self.assertEqual(re.findall(r"'([^']+)'", binaries), ['AH6L', 'TGP'])
+        for relative, module in (
+                ('Cockpit/Scripts/Radios/Stock/panel.lua', 'RadioOps'),
+                ('Cockpit/Scripts/Radios/Stock/radio.lua', 'RadioOps'),
+                ('Cockpit/Scripts/ARGUS7000/device/ARGUS7000_Device.lua', 'StockADF')):
+            text = (ROOT/relative).read_text()
+            self.assertIn('/bin/'+module+".dll','luaopen_"+module+"'", text)
+            self.assertNotIn('luaopen_AH6L', text)
+        self.assertEqual(set(assemble.BINARIES), {'AH6L.dll', 'TGP.dll', 'RadioOps.dll', 'StockADF.dll'})
 
     def test_assembly_and_zip_round_trip_preserve_exact_selected_bytes(self):
         scratch = self.scratch()
@@ -91,14 +132,30 @@ class PublicChecks(unittest.TestCase):
         binaries.mkdir()
         for name in assemble.BINARIES:
             (binaries/name).write_bytes(b'MZ synthetic fixture '+name.encode())
+        manifest, pin = make_bundle(scratch/'bundle')
         with patch.object(assemble, 'ROOT', source):
-            receipt = assemble.assemble(binaries, scratch/'stage')
+            receipt = assemble.assemble(binaries, scratch/'stage', manifest, pin)
         output = scratch/'release.zip'
         package.package(scratch/'stage/latest.json', output)
         self.assertEqual(output.with_name(output.name+'.sha256').read_bytes(),
                          (assemble.sha(output)+'  '+output.name+'\n').encode('ascii'))
         with zipfile.ZipFile(output) as archive:
-            self.assertEqual(set(archive.namelist()), {'AH-6L/'+n for n in receipt['sha256']})
+            source_names = {package.SOURCE_PREFIX+n for n in native_bundle.REQUIRED_SOURCE | {'source-manifest.json'}}
+            self.assertEqual(set(archive.namelist()), {'AH-6L/'+n for n in receipt['sha256']} | source_names |
+                             {package.INSTALL_NOTE, package.NATIVE_MANIFEST, package.DELIVERY_MANIFEST})
+            self.assertEqual(archive.read('AH-6L/bin/TGP.dll'),
+                             (manifest.parent/'bin/TGP.dll').read_bytes())
+            self.assertEqual(archive.read(package.NATIVE_MANIFEST), manifest.read_bytes())
+            with zipfile.ZipFile(manifest.parent/native_bundle.SOURCE) as source_archive:
+                for name in source_archive.namelist():
+                    self.assertEqual(archive.read(package.SOURCE_PREFIX+name), source_archive.read(name))
+            delivery = json.loads(archive.read(package.DELIVERY_MANIFEST))
+            self.assertEqual(delivery['native_bundle_sha256'], pin)
+            self.assertEqual(set(delivery['sha256']), set(archive.namelist())-{package.DELIVERY_MANIFEST})
+            for name, digest in delivery['sha256'].items():
+                self.assertEqual(hashlib.sha256(archive.read(name)).hexdigest(), digest)
+            self.assertFalse(any(n.lower().endswith('.zip') for n in archive.namelist()))
+        self.assertEqual({p.name for p in scratch.glob('release*')}, {'release.zip', 'release.zip.sha256'})
         with self.assertRaises(ValueError):
             package.package(scratch/'stage/latest.json', output)
         (Path(receipt['directory'])/'entry.lua').write_text('changed')

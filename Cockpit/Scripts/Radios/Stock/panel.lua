@@ -1,7 +1,7 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Qualified original controller/mixer/router path, without private test fixtures.
 local root=LockOn_Options.script_path..'Radios/Stock/'
-local loader=assert(package.loadlib(LockOn_Options.script_path..'../../bin/AH6LRadioOps.dll','luaopen_AH6LRadioOps'))
+local loader=assert(package.loadlib(LockOn_Options.script_path..'../../bin/RadioOps.dll','luaopen_RadioOps'))
 local ops=loader();assert(type(ops)=='table'and ops.version_gate==true and ops.has_PTT_API==false and ops.radio3_device_id==24,'Stock panel host/API gate refused')
 local radios={17,18,24}
 local arc186=dofile(LockOn_Options.script_path..'Radios/ARC186Band.lua')

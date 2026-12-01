@@ -8,9 +8,7 @@
   <PropertyGroup>
     <AH6LBuildRoot Condition="'$(AH6LBuildRoot)'==''">$([System.IO.Path]::GetFullPath($([System.IO.Path]::Combine('$(RepoRoot)', '$(DevelopmentWorkdir)', 'build', 'native'))))</AH6LBuildRoot>
     <AH6LBuildRoot>$([MSBuild]::EnsureTrailingSlash('$(AH6LBuildRoot)'))</AH6LBuildRoot>
-    <DCSRoot Condition="'$(DCSRoot)'==''">$(DCS_ROOT)</DCSRoot>
     <PythonCommand Condition="'$(PythonCommand)'==''">py -3</PythonCommand>
-    <GeneratedDir>$(AH6LBuildRoot)generated\</GeneratedDir>
     <OutDir>$(AH6LBuildRoot)bin\$(Configuration)\</OutDir>
     <IntDir>$(AH6LBuildRoot)obj\$(Configuration)\$(ProjectName)\</IntDir>
     <TargetName>$(ProjectName)</TargetName>
@@ -27,14 +25,13 @@
       <Optimization Condition="'$(Configuration)'=='Debug'">Disabled</Optimization>
       <DebugInformationFormat>OldStyle</DebugInformationFormat>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;NOMINMAX;_CRT_SECURE_NO_WARNINGS;_USE_MATH_DEFINES;_ITERATOR_DEBUG_LEVEL=0;%(PreprocessorDefinitions)</PreprocessorDefinitions>
-      <AdditionalIncludeDirectories>$(GeneratedDir)include;$(GeneratedDir);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(RepoRoot)Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <AdditionalOptions>/experimental:deterministic /pathmap:&quot;$(RepoRoot)=AH6L/&quot; %(AdditionalOptions)</AdditionalOptions>
     </ClCompile>
     <Link>
       <SubSystem>Windows</SubSystem>
       <GenerateDebugInformation>true</GenerateDebugInformation>
       <ProgramDatabaseFile>$(OutDir)$(TargetName).pdb</ProgramDatabaseFile>
-      <AdditionalLibraryDirectories>$(GeneratedDir);%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <AdditionalOptions>/Brepro /PDBALTPATH:%_PDB% %(AdditionalOptions)</AdditionalOptions>
     </Link>
   </ItemDefinitionGroup>

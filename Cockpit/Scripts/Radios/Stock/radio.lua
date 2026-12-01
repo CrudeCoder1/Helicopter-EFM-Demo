@@ -1,6 +1,6 @@
 -- SPDX-License-Identifier: GPL-3.0-only
 -- Runtime promotion of the qualified proxy: no profile lock or test scenarios.
-local loader=assert(package.loadlib(LockOn_Options.script_path..'../../bin/AH6LRadioOps.dll','luaopen_AH6LRadioOps'))
+local loader=assert(package.loadlib(LockOn_Options.script_path..'../../bin/RadioOps.dll','luaopen_RadioOps'))
 local ops=loader()
 assert(type(ops)=='table'and ops.version_gate==true and ops.has_PTT_API==false,'Stock radio host gate refused')
 local compat=dofile(LockOn_Options.script_path..'Radios/Stock/stock_compat.lua')

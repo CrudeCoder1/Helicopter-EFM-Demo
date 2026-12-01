@@ -8,9 +8,18 @@ and focused tests. It is independent of the archived development repository.
 root. The default is `../workdir/AH-6L`. Build scripts and the Visual Studio
 projects put generated output under that workdir's `build/` directory, including
 native binaries, test fixtures, model exports, staging and release ZIPs.
-No build or test installs the module or changes a DCS profile.
+No ordinary build or test installs the module or changes a DCS profile. Explicit
+user-authorized `Build/trial.py` deployments replace only an owned AH-6L module;
+fresh candidate build roots, staging, rollback and acceptance receipts remain in
+the canonical workdir `build/`. See `TrialWorkflow.md`.
 
-## Private research and history
+Component producers maintain their own source and build storage. AH-6L accepts
+explicitly pinned bundles; corresponding source and provenance are retained beside
+staged runtime as internal packaging inputs. Delivery is one ZIP containing the
+runtime, expanded native source/licences and provenance, plus its checksum.
+See `TrialWorkflow.md`; staging inputs are not separate release downloads.
+
+## Preserved development material
 
 Previous development repositories, research documents, papers, experiments,
 recordings and preservation records belong in the external workdir, not in the
@@ -18,20 +27,14 @@ public source tree. Historical repositories are retained under `archive/` in
 separate, collision-free directories. Existing research archives and dated
 inventories must not be overwritten or treated as disposable.
 
-The publication preparation's private archives and validation material remain
-under workdir `build/publication_20261201/`. That directory is not a second public
-repository and must not be uploaded as a whole. The archived development Git
-repository retains the earlier branches and commits; the clean primary branch
-retains upstream ancestry plus the consolidated publication changes.
+Archived checkouts, inventories, relocation journals and earlier acceptance
+receipts are preservation material, not current source or upload candidates.
+Do not publish the workdir wholesale or rewrite historical evidence to describe
+a newer build. Working-tree cleanup does not remove old Git objects; reviewing
+publication history is a separate operation, not a cleanup side effect.
 
-For relocations, inventory tracked, untracked and ignored files separately, check
-submodules and links separately, retain exact path/SHA-256 records and verify
-destination bytes. Do not follow a historical `build/` junction into its target.
-Repair and verify linked worktrees when their common Git directory moves.
-Historical receipts remain unchanged; record relocation mappings separately.
-An archived checkout's old relative output configuration is historical: review
-its paths before running old build/deployment tools from a new location.
-
-The workdir is preservation storage, not a second-disk backup. Never rewrite or
-prune archived history as a cleanup side effect. Simulator installations, user
-profiles and the accepted installed DLL/model set are outside repository cleanup.
+Machine-local inventory/migration procedures and continuity pointers belong in
+the workspace's shared contributor instructions and external workdir, not player
+documentation. Never treat archives as disposable, rewrite acceptance evidence,
+or run old deployment tools without reviewing their paths. The workdir is not a
+second-disk backup. Repository cleanup does not authorize installed changes.

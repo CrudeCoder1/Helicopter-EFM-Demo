@@ -13,9 +13,9 @@ source is unavailable. No missing source is fabricated or inferred from renders.
 Use **Blender 5.3** (Python 3.13) and a clean checkout of the official exporter:
 
 ```powershell
-git clone https://github.com/EagleDynamics/Blender-EDM-Exporter.git ../edm-exporter
-git -C ../edm-exporter checkout --detach 8562a71d07707a3194ddee4ad1fcf8e4a44ab50b
-py -3 -B Build/export_assets.py --blender "D:/Tools/Blender/blender.exe" --exporter ../edm-exporter
+git clone https://github.com/EagleDynamics/Blender-EDM-Exporter.git ../workdir/AH-6L/tools/edm-exporter
+git -C ../workdir/AH-6L/tools/edm-exporter checkout --detach 8562a71d07707a3194ddee4ad1fcf8e4a44ab50b
+py -3 -B Build/export_assets.py --blender "D:/Tools/Blender/blender.exe" --exporter ../workdir/AH-6L/tools/edm-exporter
 ```
 
 Keep the exporter outside this repository; its proprietary authoring binaries

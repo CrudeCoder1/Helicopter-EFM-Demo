@@ -15,7 +15,7 @@ local ADF=dofile(LockOn_Options.script_path..'Radios/ADFReceiver.lua')
 local ADFSource=dofile(LockOn_Options.script_path..'Radios/ADFSource.lua')
 local adfReceiver=ADF.new(N,function()
     if type(package)~='table' or type(package.loadlib)~='function' then return nil end
-    local loader=package.loadlib(LockOn_Options.script_path..'../../bin/AH6LStockADF.dll','luaopen_AH6LStockADF')
+    local loader=package.loadlib(LockOn_Options.script_path..'../../bin/StockADF.dll','luaopen_StockADF')
     local api=loader and loader() or nil
     if type(api)=='table' and api.version_gate==true and api.read_only==true and type(api.sample)=='function' then
         local sample,lastReason=api.sample,nil

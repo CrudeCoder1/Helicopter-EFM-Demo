@@ -6,14 +6,10 @@ from xml.sax.saxutils import escape
 ROOT = Path(__file__).resolve().parents[1]
 TYPE = '{BC8A1FFA-BEE3-4634-8014-F334798102B3}'
 PROJECTS = {
-    'NativeSDK': ('Build/NativeSDK.vcxproj', 'Utility', [], []),
     'AH6L': ('Source/FlightModel/AH6L.vcxproj', 'DynamicLibrary',
              [p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'Source/FlightModel').rglob('*.cpp'))], []),
-    'AH6LTGP': ('Source/TGP/AH6LTGP.vcxproj', 'DynamicLibrary', ['Source/TGP/camera_probe.cpp'], ['NativeSDK']),
-    'AH6LRadioOps': ('Source/Radio/AH6LRadioOps.vcxproj', 'DynamicLibrary', ['Source/Radio/native_ops.cpp'], ['NativeSDK']),
-    'AH6LStockADF': ('Source/ADF/AH6LStockADF.vcxproj', 'DynamicLibrary', ['Source/ADF/StockReceiverBridge.cpp'], ['NativeSDK']),
     'MathTests': ('tests/MathTests.vcxproj', 'Application', ['tests/math_tests.cpp'], []),
-    'Module': ('Build/Module.vcxproj', 'Utility', [], ['AH6L', 'AH6LTGP', 'AH6LRadioOps', 'AH6LStockADF', 'MathTests']),
+    'Module': ('Build/Module.vcxproj', 'Utility', [], ['AH6L', 'MathTests']),
 }
 
 
@@ -40,10 +36,6 @@ def main():
         if name == 'AH6L':
             flags = 'FM_EXPORTS;AH6L_SKID_TEST_COMMANDS=1;AH6L_COMPONENT_DAMAGE_CANDIDATE=1;AH6L_DAMAGE_CAUSES_CANDIDATE=1;AH6L_SEPARATION_CANDIDATE=1;R13_ENGINE_TIME=1;R13_FRICTION=1;R13_TAIL_POWER=1;R13_FLAP=0;R13_DENSITY=1'
             xml += ['<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(ProjectDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories><PreprocessorDefinitions>'+flags+';%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>']
-        elif name in ('AH6LRadioOps', 'AH6LStockADF'):
-            xml += ['<ItemDefinitionGroup><ClCompile><RuntimeLibrary>MultiThreaded</RuntimeLibrary><FloatingPointModel>Strict</FloatingPointModel><ControlFlowGuard>Guard</ControlFlowGuard></ClCompile></ItemDefinitionGroup>']
-        elif name == 'AH6LTGP':
-            xml += ['<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(GeneratedDir)include;$(RepoRoot)ThirdParty\\DCS-Avionics;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><AdditionalDependencies>DCS/libs/lua.lib;DCS/libs/World.lib;DCS/libs/WorldGeneral.lib;%(AdditionalDependencies)</AdditionalDependencies></Link></ItemDefinitionGroup>']
         elif name == 'MathTests':
             xml += ['<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(RepoRoot)Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>']
         if sources:
@@ -51,14 +43,11 @@ def main():
         if dependencies:
             xml += ['<ItemGroup>'+''.join('<ProjectReference Include="'+relative(PROJECTS[dep][0], folder)+'"><Project>'+guid(dep)+'</Project><ReferenceOutputAssembly>false</ReferenceOutputAssembly><LinkLibraryDependencies>false</LinkLibraryDependencies></ProjectReference>' for dep in dependencies)+'</ItemGroup>']
         xml += ['<Import Project="$(VCTargetsPath)\\Microsoft.Cpp.targets" />']
-        if name == 'NativeSDK':
-            command = '$(PythonCommand) -B "$(RepoRoot)Build\\prepare_native.py" --dcs "$(DCSRoot)" --output "$(GeneratedDir)." --librarian "$(VCToolsInstallDir)bin\\Hostx64\\x64\\lib.exe"'
-            xml += ['<Target Name="GenerateNativeSDK" BeforeTargets="Build"><Error Condition="\'$(DCSRoot)\'==\'\'" Text="Set DCS_ROOT or DCSRoot to the supported DCS installation." /><Exec Command="'+escape(command, {'"': '&quot;'})+'" /></Target>']
-        elif name == 'MathTests':
+        if name == 'MathTests':
             xml += ['<Target Name="RunMathTests" AfterTargets="Build"><Exec Command="&quot;$(TargetPath)&quot;" /></Target>']
         elif name == 'Module':
-            command = '$(PythonCommand) -B "$(RepoRoot)Build\\assemble.py" --binaries "$(OutDir)." --output "$(AH6LBuildRoot)stage\\$(Configuration)"'
-            xml += ['<Target Name="AssembleModule" AfterTargets="Build"><Exec Command="'+escape(command, {'"': '&quot;'})+'" /></Target>']
+            command = '$(PythonCommand) -B "$(RepoRoot)Build\\assemble.py" --binaries "$(OutDir)." --native-bundle "$(NativeBundle)" --native-bundle-sha256 "$(NativeBundleSHA256)" --configuration "$(Configuration)" --output "$(AH6LBuildRoot)stage\\$(Configuration)"'
+            xml += ['<Target Name="AssembleModule" AfterTargets="Build"><Error Condition="\'$(NativeBundle)\'==\'\' Or \'$(NativeBundleSHA256)\'==\'\'" Text="Select NativeBundle and NativeBundleSHA256 explicitly; build AH6L/MathTests alone without a bundle." /><Exec Command="'+escape(command, {'"': '&quot;'})+'" /></Target>']
         xml += ['</Project>']
         (ROOT/path).write_text('\n'.join(xml)+'\n', encoding='utf-8')
     solution = ['Microsoft Visual Studio Solution File, Format Version 12.00', '# Visual Studio Version 17']

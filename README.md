@@ -14,17 +14,21 @@ See the [version log](#version-log) for the initial feature overview.
 
 Releases will provide a **ready-to-install ZIP build artifact**, including the
 compiled DLLs. No compiler, Python or source build is needed to use a release.
-The release-page link will be added once hosting is chosen (GitHub or GitLab).
+The GitLab release-page link will be added once the project URL is available.
 
 1. Download the module ZIP from the release page, **not** the source-code archive.
    Check the release notes for the supported DCS version.
 2. Close DCS and ModelViewer. Back up any existing AH-6L folder **outside** `Mods`.
-3. Extract the ZIP into your active DCS profile's `Mods/aircraft/` folder, usually
+3. Extract the ZIP to a temporary folder, then copy **only its `AH-6L` directory**
+   into your active DCS profile's `Mods/aircraft/` folder, usually
    `%USERPROFILE%/Saved Games/DCS/Mods/aircraft/`. The resulting layout must be
    `Mods/aircraft/AH-6L/entry.lua`, without an extra nested folder.
 4. Restart DCS, select AH-6L, and configure your bindings and Special Options.
 
 Never extract the module into the official DCS installation's aircraft folders.
+The single delivery ZIP also contains `Source/NativeAvionics/`, `Provenance/` and
+`INSTALL.txt`; keep these outside `Mods`. They are source/licence and integrity
+material, not additional modules or separate downloads.
 
 ## Version log
 
@@ -127,12 +131,13 @@ manufacturer-level validation.
 - In-cockpit debug readouts and CSV flight recordings with event markers;
   optional, unassigned damage-injection controls for testing.
 - Complete Visual Studio solution, portable source-build and verified ZIP
-  packaging scripts, a focused public test suite and tag-driven GitHub releases.
+  packaging scripts, a focused public test suite and manual GitLab releases.
 - Final editable display, keypad and turret models, with optional Blender/EDM
   export tools; selected runtime meshes, textures and sounds included.
 
-**Compatibility and validation:** native avionics currently target DCS
-**2.9.32.30490** through exact-build checks. This overview describes implemented
+**Compatibility and validation:** the current native bundle admits DCS
+**2.9.32.30490** only. See [DCS compatibility](Doc/DCSCompatibility.md) for supported
+versions and testing limits. This overview describes implemented
 features, not full-envelope, multiplayer, VR or hardware acceptance. Rebuilt DLLs
 and newly exported models require native testing before release; see
 [Operation and limits](#operation-and-limits).
@@ -147,39 +152,57 @@ Requirements:
 - Windows x64; Visual Studio **2022 or newer**, with **Desktop development with
   C++** and a Windows 10/11 SDK. Community and Build Tools editions are supported.
 - Python **3.11+** with the Windows `py` launcher; no Python packages needed.
-- For the complete module, a locally installed **supported DCS build**. Native
-  avionics currently target **DCS 2.9.32.30490** and verify exact DLL hashes.
-  Another build must be reviewed and requalified, not force-enabled.
+- For complete assembly, an explicitly selected native artifact bundle and its
+  expected manifest SHA-256, from the separate `DCS-NativeAvionics` build.
+  This repository does not inspect DCS binaries or build native avionics.
+
+The native bundle supplies **`RadioOps.dll`**, **`StockADF.dll`** and **`TGP.dll`**;
+this repository still builds **`AH6L.dll`** for the aircraft flight model. The
+`dcs-native-avionics-v2` contract requires the new names and matching Lua loaders;
+older AH6L-prefixed native bundles must be rebuilt/exported, not renamed by hand.
 
 From the repository root:
 
 ```powershell
-py -3 -B Build/build.py --dcs "D:/Games/DCS World"
+py -3 -B Build/build.py --native-bundle ../workdir/DCS-NativeAvionics/build/bundles/candidate-01/native-bundle.json --native-bundle-sha256 <manifest-sha256>
 ```
 
-This builds all four DLLs, runs numerical tests and assembles a fresh complete
+Replace `<manifest-sha256>` with the reviewed bundle's printed hash. This builds
+the flight-model DLL, verifies the three external native DLLs and matching source,
+runs numerical tests and assembles a fresh complete
 `AH-6L` folder. It never launches DCS or installs anything. Output is external:
 `../workdir/AH-6L/build/` by default. `development-workdir.json` selects the external
 workdir relative to the repository root. The module location is printed;
 `../workdir/AH-6L/build/native/stage/Release/latest.json` records its
 complete file inventory. Add `--configuration Debug` or `--rebuild` as needed.
 
-To create a new verified runtime ZIP:
+For the preferred **fresh build -> install -> user flight test -> ZIP** process,
+see [Trial workflow](Doc/TrialWorkflow.md). The installed module is a test build;
+keep source and rollback rather than treating its current contents as immutable.
+Use `--build-root` with a fresh workdir path for each from-scratch build. Deploy
+only with the explicit guarded trial command; ordinary builds never install.
+
+After actual user testing and explicit approval, create the delivery ZIP:
 
 ```powershell
-py -3 -B Build/package.py --output ../workdir/AH-6L/build/releases/AH-6L-test.zip
+py -3 -B Build/trial.py package --trial ../workdir/AH-6L/build/trials/<id>/trial.json --output ../workdir/AH-6L/build/releases/AH-6L-test.zip
 ```
 
-The ZIP is reopened and every file hash-checked. Existing archives are not
-overwritten. Provide corresponding source and required licences with binaries.
+Packaging creates **one delivery ZIP** and its `.sha256` checksum. The ZIP contains
+the exact tested `AH-6L/` runtime, expanded native corresponding source/licences in
+`Source/NativeAvionics/`, original component provenance and delivery hashes in
+`Provenance/`, and `INSTALL.txt`. It contains no nested source ZIP and emits no
+separate source/provenance release files. Every archived file is hash-verified;
+existing outputs are refused. Also make matching aircraft/FM source available
+through the release's source tag. GitLab's automatic aircraft source archive does
+not replace the native source included in the delivery ZIP.
 
 ### Visual Studio
 
-Set **`DCS_ROOT`** to the supported DCS installation, restart Visual Studio,
-open **`AH6L.sln`**, and build **Release / x64**. The `Module` project assembles
-the runtime after its native dependencies and tests finish. Debug / x64 retains
-the release CRT/iterator ABI needed by DCS. Optional local MSBuild properties go
-in ignored `Build/Local.props`.
+Open **`AH6L.sln`** and build **Release / x64**. Set `NativeBundle` and
+`NativeBundleSHA256` in ignored `Build/Local.props` for the `Module` assembly
+project; or build `AH6L` and `MathTests` alone without any bundle. Debug / x64
+requires a Debug native bundle. No DCS installation is needed here.
 
 No DCS installation is needed for these partial builds and public tests:
 
@@ -189,10 +212,11 @@ py -3 -B Build/build.py --tests-only
 py -3 -B -m unittest discover -s tests -v
 ```
 
-Native import libraries and compatibility headers are generated from the user's
-own DCS installation. No proprietary DCS binaries, import libraries, SDK caches
-or personal machine paths are supplied. Updating compatibility declarations
-requires a separate ABI review and native testing.
+Native components are supplied as a verified bundle with matching corresponding
+source. Their development/build instructions accompany that source; this aircraft
+checkout only consumes the artifacts. See the [trial workflow](Doc/TrialWorkflow.md)
+for bundle use and source delivery, and [DCS compatibility](Doc/DCSCompatibility.md)
+for limits.
 
 ## Assets
 
@@ -231,28 +255,23 @@ report native checks separately. Do not commit DLLs, output, personal settings,
 recordings or model backups. Regenerate the checked-in solution after source-list
 changes with `py -3 -B Build/generate_projects.py`.
 
-### Branches and GitHub releases
+### Branches and GitLab releases
 
 Our primary/default branch is **`AH-6L`**, not `main`. Keep the original mod as a
 separate `upstream` remote; its branches (such as `upstream/main`) remain distinct
 from our own primary branch. Fetch and review upstream changes before merging.
 
-On GitHub, source-build CI runs for pushes to `AH-6L` and pull requests targeting
-it. **Pushing a version tag creates a GitHub Release**, using the exact tag name
-as its version and title. The workflow accepts `vMAJOR.MINOR.PATCH` tags, optionally
-with a prerelease suffix; for example, `v0.1.0-rc.1` creates a prerelease.
-The tagged commit must belong to the history of `AH-6L`.
+In GitLab, a **tag** names a fixed source commit; a **release** adds a page with
+release notes, source archives and downloadable asset links for that tag.
+**Builds, tests, packaging and release uploads are manual.** There are no GitHub
+workflows or GitLab CI pipelines, and no PC needs to be registered as a runner.
+Pushing a branch or tag does not build binaries or create a release.
 
-Before the first release, set the remote repository's default branch to `AH-6L`
-and configure a trusted self-hosted Windows runner with labels
-`self-hosted`, `Windows`, `X64`, `dcs-build`. It needs Visual Studio, Python and the
-supported DCS installation, with `DCS_ROOT` set for the runner service. A standard
-GitHub-hosted runner can test/build the FM, but cannot build the complete native
-avionics without those local proprietary dependencies. Do not run untrusted PRs
-on the private runner. GitLab would need a separate CI configuration.
-
-After merging the intended release changes into `AH-6L` and completing native
-testing, tag that commit and push the tag to your own repository:
+Build the complete module locally using a verified native bundle, deploy and
+flight-test that candidate, then package the approved bytes with `Build/trial.py`.
+Keep the source commit matched to the package. Use version tags such as
+`v0.1.0` or `v0.1.0-rc.1` on the intended `AH-6L` history, then explicitly push
+the source and tag when ready:
 
 ```powershell
 git switch AH-6L
@@ -261,14 +280,18 @@ git push origin AH-6L
 git push origin v0.1.0
 ```
 
-The workflow builds that exact commit, verifies the package, then publishes
-`AH-6L-v0.1.0.zip` and its `.sha256` checksum on release **`v0.1.0`**. Download that
-ZIP to install the module, not GitHub's automatically generated source archives.
+Create the release manually under **Deploy > Releases**, using that existing tag
+and the exact tag name as its title. Upload the verified `AH-6L-v0.1.0.zip` and
+its `.sha256` checksum as release assets, not Git commits. The optional GitLab CLI
+can upload them to the Generic Package Registry and link them from the release.
+See [Manual GitLab releases](Doc/GitLabReleases.md) for the complete procedure.
+Download the module ZIP to install it, not the automatically generated source
+archives, which contain no compiled DLLs.
 Existing tags/releases should not be moved or overwritten; use a new version for
-changes. CI build/test success is not a substitute for native acceptance.
+changes. Compilation/offline test success is not a substitute for native acceptance.
 
-See `LICENSE`, the notices below, `ThirdPartyLicenses/` and
-`ThirdParty/DCS-Avionics/LICENSE`. Preserve attribution and GPL corresponding-source
+See `LICENSE`, the notices below, `ThirdPartyLicenses/` and the delivery ZIP's
+`Source/NativeAvionics/ThirdParty/DCS-Avionics/LICENSE`. Preserve attribution and GPL corresponding-source
 obligations. This module is not endorsed by manufacturers or Eagle Dynamics.
 
 ## Provenance and notices
@@ -291,20 +314,16 @@ Retained original README credits:
 - Original project change log credits **Hayds_93** for sound setup and **Silvrav**
   for the menu background.
 
-Native MFD/TGP work adapts **DCS-Avionics** by paweljarosz82, also GPL-3.0:
+The native TGP component adapts **DCS-Avionics** by paweljarosz82, under GPL-3.0:
 https://github.com/paweljarosz82/DCS-Avionics
-The adapted source and source-only pinned headers are in `Source/TGP` and
-`ThirdParty/DCS-Avionics`; the upstream revision is in `Build/compatibility.json`.
-
-Stock radio/intercom/ADF adapters are original AH-6L GPL-3.0-only code. They use
-engine-owned DCS devices and exact-build-gated read/operation interfaces; DCS's
-proprietary libraries are not redistributed. No genAvi binary or A-4 native
-implementation is included in this runtime. Corresponding adapter sources and
-build/gate definitions are in `Source/Radio`, `Source/ADF`, `Build` and cockpit scripts.
+Its matching source, dependency notices and licence are included under
+`Source/NativeAvionics/` in the delivery ZIP. Radio/ADF component provenance and notices are
+also provided there; aircraft cockpit Lua sources remain in this repository.
 
 GPL corresponding-source obligations apply to distributed binaries. Provide the
-required corresponding source separately from this runtime package if desired;
-the runtime-only layout is not a source-distribution exemption. Audit complete
+matching aircraft/FM source through the release tag as well as the native source
+included in the delivery ZIP. The installable runtime subdirectory alone is not
+a source-distribution exemption. Audit complete
 asset attribution and dependencies before any public release.
 
 DCS/ED and core aircraft assets remain their respective owners' property and are
@@ -330,16 +349,17 @@ The AH-6L conversion is not endorsed by the original authors or Airbus.
 
 ## References
 
-The following open NASA reports were cited by the inherited flight-model source
+The following reports and conference paper were cited by the inherited flight-model source
 or consulted during this project's flight-dynamics research. They cover both
 implemented modelling approaches and investigations of limitations; a citation
 does not mean the complete published model is implemented or its aircraft-specific
 coefficients transfer directly to AH-6L.
 
-The linked NASA Technical Reports Server (NTRS) records identify these reports as
+The linked NASA Technical Reports Server (NTRS) records identify the NASA reports as
 **Public**, with **“Work of the US Gov. Public Use Permitted.”** Links lead to the
 official records and available full text; no PDFs or copied figures are bundled
-here.
+here. The ICAS conference paper is linked separately and is not covered by that
+NASA usage statement.
 
 ### Simulation foundations and drivetrain
 
@@ -379,6 +399,14 @@ here.
   Loss*](https://ntrs.nasa.gov/citations/19770019123).
   **NASA TM X-73244.** Coupled aircraft motion, rotor speed and inflow in
   power-off descent and landing; background for autorotation/flare investigations.
+
+### Tail-rotor interference and unanticipated yaw
+
+- **Cuzieux, F.; Basset, P.-M.; and Desopper, A. (2012).**
+  [*Modeling of Loss of Tail Rotor Effectiveness Conducting to Unanticipated Yaw*](https://icas.org/icas_archive/ICAS2012/PAPERS/962.PDF).
+  **ICAS 2012.** Consulted for main-rotor/tail-rotor/fin interference, tail-rotor
+  vortex-ring state and unanticipated yaw; research context, not a claim that the
+  paper's full HOST model is implemented or calibrated for AH-6L.
 
 ### Airframe data, finite surfaces and stall research
 

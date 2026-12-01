@@ -13,7 +13,7 @@ encyclopedia_path = current_mod_path..'/Encyclopedia',
 binaries =
 { 
 'AH6L',
-'AH6LTGP', -- experimental default-off cockpit MFD
+'TGP', -- experimental default-off cockpit MFD
 },
 Skins =
 {
