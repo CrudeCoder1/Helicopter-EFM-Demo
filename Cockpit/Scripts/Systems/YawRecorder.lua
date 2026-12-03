@@ -1,6 +1,8 @@
 -- Independent read-only recorder: existing Debug Readout toggle/marker control it.
 -- Never dispatches commands, changes the FM or overwrites a prior capture.
 local channels=dofile(LockOn_Options.script_path.."Systems/YawChannels.lua")
+local EngineStatusRecorder=dofile(LockOn_Options.script_path.."Systems/EngineStatusRecorder.lua")
+local engineStatus=EngineStatusRecorder.new(get_param_handle)
 local lfs=require("lfs")
 local enable=get_param_handle("AH6L_YAW_RECORD_ENABLE")
 local mark=get_param_handle("AH6L_YAW_RECORD_MARK")
@@ -11,6 +13,7 @@ local header={"lua_time_s","physics_revision","marker_id","marker_delta"}
 for i,c in ipairs(channels) do
  handles[i]=get_param_handle("AH6L_YAW_"..c[2]);header[#header+1]=c[1]
 end
+for _,name in ipairs(EngineStatusRecorder.headers) do header[#header+1]=name end
 local maxRows=15000 -- five minutes at requested 50 Hz; save parts to bound memory
 local active,failed=false,false
 local rows={}
@@ -104,6 +107,10 @@ function update()
   if not savePart() then return end
   lastMark=values[3] -- new native clock/aircraft segment, not a negative marker delta
  end
+ -- Engine fields are read-only cockpit-time samples, not native observer fields.
+ -- Invalid/missing health marks this block invalid without dropping the aero row.
+ for _,value in ipairs(engineStatus:read(values[1])) do values[#values+1]=value end
+ if sequence:get()~=seq then return end
  values[4]=math.max(0,values[3]-lastMark)
  local observedMark=values[3]
  for i,v in ipairs(values) do

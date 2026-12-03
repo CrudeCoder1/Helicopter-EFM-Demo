@@ -32,6 +32,49 @@ material, not additional modules or separate downloads.
 
 ## Version log
 
+### R16 — flight-model changes since R13
+
+R16 is the pilot-tested flight-model checkpoint of 1 December 2026, including
+the intervening R14 and R15 corrections; this label is not a Git release tag.
+These reviewer notes describe that checkpoint, not the later experimental builds.
+
+- **Corrected air-density conversion:** Lift, drag and power demand now use
+  physical density scaling, changing collective and pedal trim compared with R13.
+- **Actual-timestep engine response:** Engine speed, turbine temperature and oil
+  response follow elapsed simulation time, so spool-up and shutdown no longer
+  depend on an assumed fixed frame-update interval.
+- **Consistent engine-chart interpolation:** Torque and temperature estimates
+  follow matching altitude/temperature chart calculations, making power margins
+  more consistent without increasing the engine rating.
+- **Coupled tail-rotor thrust and power, with gain 1.0:** Pedal input changes yaw
+  authority and shaft-power demand together as rotor RPM varies, replacing the
+  former 1.75x thrust boost while retaining the existing blockage allowance.
+- **Interacting finite tail surfaces:** The horizontal stabilizer, fin and both
+  endplates affect one another's airflow, changing pitch and yaw balance with
+  speed and sideslip.
+- **Spatial main- and tail-rotor wash:** Rotor airflow is evaluated at the tail
+  surfaces and tail rotor, coupling hover and manoeuvring pitch/yaw response to
+  where the wakes meet the aircraft.
+- **Horizontal-tail shielding removed:** The stabilizer retains its post-stall
+  blend but no longer receives the extra shielding reduction, changing pitch
+  authority during deceleration and high-incidence flow.
+- **Continuous passive drivetrain friction:** Engine cutoff no longer switches
+  abruptly to a much larger rotor-drag estimate, changing low-power transitions
+  and rotor coast-down.
+- **Defined fuselage sideslip at zero airflow:** Rest and very-low-speed force
+  calculations avoid the previous undefined zero-flow value, preventing that
+  numerical issue from contaminating ground/hover behaviour.
+- **Strip-aware force/moment diagnostics:** This does not change handling
+  directly, but makes pitch/yaw recordings more useful by including the added
+  tail strips in the grouped force/moment totals.
+
+**Handling feedback and limits:** The pilot reported substantially more
+manageable deceleration pitch-up for the combined R16 build, not its elimination
+or a measured improvement attributable to any one change. Full-envelope handling
+and rotor overspeed during low-collective deceleration remain review items.
+R16 does not include a new engine rating, governor tune, stabilizing test-pilot
+controller or the later experimental blade-torsion/control-compliance models.
+
 ### Unreleased — initial AH-6L feature overview
 
 This is the starting feature baseline for the first release, not an already
@@ -247,6 +290,9 @@ For flight reports, use **Debug Readout On/Off** (default LCtrl+LAlt+D) and
 **Mark Debug CSV Event** (default LCtrl+LAlt+M), respecting custom bindings. Stop
 recording before exit and confirm saving. Preserve `Logs/AH6L_EFM_Debug.csv`
 before another recording and retain matching `AH6L_Yaw_*.csv` files.
+Both CSVs append engine health, power scaling, oil/wear and drive status; see
+[flight recording](Doc/FlightRecording.md). Check a fresh mission's valid,
+pristine engine state before comparing performance; recording does not reset wear.
 
 ## Contributing and licence
 

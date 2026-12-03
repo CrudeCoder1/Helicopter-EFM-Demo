@@ -47,6 +47,11 @@ for _, channel in ipairs(wakeCurvatureChannels) do extraChannels[#extraChannels+
 for _, channel in ipairs(extraChannels) do
 	DEBUG_CSV_HEADER = DEBUG_CSV_HEADER:gsub("\n$", ","..channel[1].."\n")
 end
+local EngineStatusRecorder = dofile(LockOn_Options.script_path.."Systems/EngineStatusRecorder.lua")
+local engineStatus = EngineStatusRecorder.new(get_param_handle)
+for _, name in ipairs(EngineStatusRecorder.headers) do
+	DEBUG_CSV_HEADER = DEBUG_CSV_HEADER:gsub("\n$", ","..name.."\n")
+end
 local debugCsvRows = {}
 local debugCsvPart = 1
 local debugCsvStarted = nil
@@ -477,6 +482,9 @@ local function writeDebugCsv(now, vs, cockpitIasKt, cockpitVsFpm, iasNeedleArgum
 	local loadingValues = {}
 	for i, channel in ipairs(extraChannels) do loadingValues[i] = string.format("%.9f", v(channel[2])) end
 	debugCsvRows[#debugCsvRows] = debugCsvRows[#debugCsvRows]:gsub("\n$", ","..table.concat(loadingValues,",").."\n")
+	local engineValues = engineStatus:read(now)
+	for i, value in ipairs(engineValues) do engineValues[i] = string.format("%.12g", value) end
+	debugCsvRows[#debugCsvRows] = debugCsvRows[#debugCsvRows]:gsub("\n$", ","..table.concat(engineValues,",").."\n")
 	if now - debugCsvStarted >= DEBUG_CSV_BUFFER_MAX_S then saveDebugCsvBuffer(true) end
 end
 

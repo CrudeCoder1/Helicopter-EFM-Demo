@@ -126,6 +126,7 @@
     "Cockpit/Scripts/Systems/BuffetCue.lua",
     "Cockpit/Scripts/Systems/CockpitInput.lua",
     "Cockpit/Scripts/Systems/EFM_Helper.lua",
+    "Cockpit/Scripts/Systems/EngineStatusRecorder.lua",
     "Cockpit/Scripts/Systems/FinDirectionChannels.lua",
     "Cockpit/Scripts/Systems/FuelSystem.lua",
     "Cockpit/Scripts/Systems/Lighting.lua",
