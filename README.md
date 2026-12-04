@@ -387,6 +387,12 @@ Retained original README credits:
 - Original project change log credits **Hayds_93** for sound setup and **Silvrav**
   for the menu background.
 
+**Zoltan Benesch ([zbenesch](https://github.com/zbenesch))** contributed the
+250-C30 engine/performance and operating-limit foundation, rotor-brake/spin-down
+and low-rotor warning work, and original synthesized rotor loops and warning
+sound through [upstream PR #15](https://github.com/CrudeCoder1/Helicopter-EFM-Demo/pull/15).
+These contributions have since been adapted and further developed for AH-6L.
+
 The native TGP component adapts **DCS-Avionics** by paweljarosz82, under GPL-3.0:
 https://github.com/paweljarosz82/DCS-Avionics
 
