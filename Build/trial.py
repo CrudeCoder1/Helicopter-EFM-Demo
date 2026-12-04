@@ -139,11 +139,13 @@ def restore_files(source, target, hashes, allowed_names, stage):
     install_files(stage, target, hashes, {n: live[n] for n in set(live)-set(hashes)})
 
 
-def deploy(receipt_path, target, apply=False, reconciled=None, process_check=None, in_place=False):
+def deploy(receipt_path, target, apply=False, reconciled=None, process_check=None, in_place=False, fresh_install=False):
     """Fresh directory swap of a fully owned installation; dry-run by default.
 
     A reconciliation authorizes only an exact reviewed current hash at one path.
     It does not change the historical ownership receipt or authorize other drift.
+    Explicit fresh_install accepts only an absent, previously owned target; its
+    rollback state is absence, not the deleted files in the old ownership record.
     """
     closed(process_check)
     receipt_path = artifact(receipt_path)
@@ -155,8 +157,14 @@ def deploy(receipt_path, target, apply=False, reconciled=None, process_check=Non
     previous = read_json(record)
     require(previous.get('module') == 'AH-6L' and previous.get('schema') in (1, 2)
             and no_links(Path(previous['target'])).resolve() == target.resolve(), 'Ownership target mismatch')
-    actual = inventory(target)
-    require(set(actual) == set(previous['sha256']), 'Unowned/missing installation files; reconcile explicitly before deployment')
+    require(not fresh_install or (not in_place and not reconciled), 'Fresh install cannot use in-place or reconciliation')
+    if fresh_install:
+        require(not target.exists(), 'Fresh-install target must be absent, not even an empty directory')
+        require(target.parent.is_dir(), 'Fresh-install parent directory must already exist')
+        actual = {}
+    else:
+        actual = inventory(target)
+        require(set(actual) == set(previous['sha256']), 'Unowned/missing installation files; reconcile explicitly before deployment')
     reconciled = dict(reconciled or {})
     drift = {n: h for n, h in actual.items() if h != previous['sha256'][n]}
     require(reconciled == drift, 'Installed ownership drift; supply only exact reviewed --reconcile-current path=sha256 entries')
@@ -167,7 +175,8 @@ def deploy(receipt_path, target, apply=False, reconciled=None, process_check=Non
               'before_sha256': actual, 'sha256': spec['sha256'], 'reconciled_current': reconciled,
               'changes': sorted(n for n, h in spec['sha256'].items() if actual.get(n) != h),
               'retired': sorted(set(actual)-set(spec['sha256'])),
-              'status': 'dry-run', 'native_acceptance': 'pending'}
+              'status': 'dry-run', 'native_acceptance': 'pending',
+              'previous_installation_absent': fresh_install}
     if not apply:
         return report
     tag = datetime.now(timezone.utc).strftime('%Y%m%d_%H%M%S')+'_'+uuid.uuid4().hex[:8]
@@ -181,11 +190,17 @@ def deploy(receipt_path, target, apply=False, reconciled=None, process_check=Non
     shutil.copytree(Path(spec['directory']), stage)
     require(inventory(stage) == spec['sha256'], 'Trial install-stage mismatch')
     require(candidate(receipt_path) == spec and sha(receipt_path) == receipt_pin, 'Candidate changed during preparation')
-    require(inventory(target) == actual and record.read_bytes() == previous_bytes, 'Installation/ownership changed during preparation')
+    unchanged = not no_links(target).exists() if fresh_install else inventory(target) == actual
+    require(unchanged and record.read_bytes() == previous_bytes, 'Installation/ownership changed during preparation')
     closed(process_check)
     moved_old, moved_new, wrote_files = False, False, False
     try:
-        if in_place:
+        if fresh_install:
+            require(not no_links(target).exists(), 'Fresh-install target appeared during preparation')
+            require(record.read_bytes() == previous_bytes, 'Ownership changed during fresh-install preparation')
+            stage.rename(target)  # Atomic same-volume install; never merge with an existing directory.
+            moved_new = True
+        elif in_place:
             # Explicit alternative when Windows keeps the module directory open.
             shutil.copytree(target, backup)
             require(inventory(backup) == actual, 'Rollback snapshot mismatch')
@@ -202,12 +217,13 @@ def deploy(receipt_path, target, apply=False, reconciled=None, process_check=Non
             moved_new = True
         require(inventory(target) == spec['sha256'], 'Installed candidate mismatch')
         report.update({'status': 'awaiting-user-flight-test', 'trial': str(run/'trial.json'),
-                       'backup': str(backup), 'ownership_record': str(record),
+                       'backup': None if fresh_install else str(backup), 'ownership_record': str(record),
                        'ownership_before_sha256': sha(run/'ownership-before.json'),
-                       'installation_method': 'verified-in-place' if in_place else 'directory-swap'})
+                       'installation_method': 'fresh-directory-install' if fresh_install else
+                           'verified-in-place' if in_place else 'directory-swap'})
         state = {'schema': 2, 'module': 'AH-6L', 'version': 'test-candidate-'+tag,
                  'target': str(target), 'sha256': spec['sha256'], 'deployed_utc': tag,
-                 'backup': str(backup), 'trial': str(run/'trial.json'), 'native_acceptance': 'pending'}
+                 'backup': report['backup'], 'trial': str(run/'trial.json'), 'native_acceptance': 'pending'}
         write_json(record, state)
         report['ownership_sha256'] = sha(record)
         write_json(run/'trial.json', report)
@@ -278,11 +294,38 @@ def rollback(trial_path, process_check=None):
     spec = verify_trial(trial_path)
     run = artifact(Path(trial_path).parent)
     target = target_path(Path(spec['target']))
-    backup = artifact(Path(spec['backup']))
     previous = artifact(run/'ownership-before.json')
-    require(sha(previous) == spec['ownership_before_sha256'] and inventory(backup) == spec['before_sha256'], 'Rollback evidence changed')
+    require(sha(previous) == spec['ownership_before_sha256'], 'Rollback evidence changed')
     failed = run/'rejected-candidate'
     require(not failed.exists(), 'Rollback already used')
+    if spec.get('installation_method') == 'fresh-directory-install':
+        require(spec.get('previous_installation_absent') is True and spec['before_sha256'] == {}
+                and spec['backup'] is None, 'Fresh-install rollback evidence changed')
+        record = ownership_path(target)
+        current_bytes = unlinked_file(record).read_bytes()
+        closed(process_check)
+        require(inventory(target) == spec['sha256'] and sha(record) == spec['ownership_sha256'],
+                'Installation/ownership changed during rollback preparation')
+        target.rename(failed)  # Restore absence while preserving the complete rejected candidate.
+        try:
+            require(not no_links(target).exists(), 'Target appeared during fresh-install rollback')
+            temp = run/'ownership-restore.tmp'
+            temp.write_bytes(previous.read_bytes())
+            os.replace(temp, record)
+        except BaseException:
+            require(not no_links(target).exists() and inventory(failed) == spec['sha256'],
+                    'Fresh rollback failure requires manual recovery')
+            failed.rename(target)
+            if record.read_bytes() != current_bytes:
+                temp = run/'ownership-recover.tmp'
+                temp.write_bytes(current_bytes)
+                os.replace(temp, record)
+            raise
+        write_json(run/'rollback.json', {'status': 'rolled-back', 'target': str(target),
+                   'rejected_candidate': str(failed), 'restored_installation_absent': True})
+        return target
+    backup = artifact(Path(spec['backup']))
+    require(inventory(backup) == spec['before_sha256'], 'Rollback evidence changed')
     closed(process_check)
     if spec.get('installation_method') == 'verified-in-place':
         shutil.copytree(target, failed)
@@ -317,6 +360,7 @@ def main():
     deploy_args.add_argument('--target', type=Path, required=True)
     deploy_args.add_argument('--apply', action='store_true')
     deploy_args.add_argument('--in-place', action='store_true', help='Explicit full-backup/per-file replacement when Windows refuses a directory swap')
+    deploy_args.add_argument('--fresh-install', action='store_true', help='Reinstall only an absent previously owned module; rollback restores absence')
     deploy_args.add_argument('--reconcile-current', action='append', default=[], metavar='PATH=SHA256')
     for name in ('approve', 'package', 'rollback'):
         cmd = commands.add_parser(name)
@@ -329,7 +373,8 @@ def main():
     if args.command == 'deploy':
         pairs = [value.rsplit('=', 1) for value in args.reconcile_current]
         require(all(len(p) == 2 for p in pairs) and len({p[0] for p in pairs}) == len(pairs), 'Invalid/duplicate reconciliation')
-        result = deploy(args.receipt, args.target, args.apply, dict(pairs), in_place=args.in_place)
+        result = deploy(args.receipt, args.target, args.apply, dict(pairs), in_place=args.in_place,
+                        fresh_install=args.fresh_install)
         print(json.dumps(result, indent=2))
     elif args.command == 'approve':
         print(approve(args.trial, args.note))

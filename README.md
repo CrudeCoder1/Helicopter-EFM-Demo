@@ -24,6 +24,14 @@ complex projects like a DCS module are built.
 
 Never extract the module into the official DCS installation's aircraft folders.
 
+## Known issues
+
+There were known issues on multiplayer servers with the following mods:
+
+ - versions of A4 mod previous to 2.3 (latest release of A4 mod is fine)
+ - OH-6-Weapon-Pack
+ - AH-6-Weapon-Pack
+
 ## Features and specifications
 
 This is the consolidated specification of the current model for the first

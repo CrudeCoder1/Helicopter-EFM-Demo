@@ -62,6 +62,155 @@ class TrialChecks(unittest.TestCase):
         self.assertEqual(self.record.read_bytes(), self.ownership_before)
         self.assertFalse((self.work/'trials').exists())
 
+    def remove_fixture(self):
+        # Preserve the synthetic old fixture, rather than deleting a module tree.
+        self.target.rename(self.scratch/'removed-module')
+
+    def test_absent_module_requires_explicit_mode_and_fresh_dry_run_is_read_only(self):
+        self.remove_fixture()
+        with self.assertRaisesRegex(ValueError, 'Missing runtime'):
+            self.deploy()
+        report = trial.deploy(self.receipt, self.target, fresh_install=True)
+        self.assertTrue(report['previous_installation_absent'])
+        self.assertEqual(report['before_sha256'], {})
+        self.assertEqual(set(report['changes']), set(self.spec['sha256']))
+        self.assertFalse(report['retired'])
+        self.assertFalse(self.target.exists())
+        self.assertFalse((self.work/'trials').exists())
+        self.assertEqual(self.record.read_bytes(), self.ownership_before)
+
+    def test_fresh_install_and_rollback_restore_absence_and_original_ownership(self):
+        self.remove_fixture()
+        report = self.deploy(fresh_install=True)
+        self.assertEqual(report['installation_method'], 'fresh-directory-install')
+        self.assertIsNone(report['backup'])
+        self.assertEqual(trial.inventory(self.target), self.spec['sha256'])
+        path = Path(report['trial'])
+        trial.verify_trial(path)
+        self.assertEqual((path.parent/'ownership-before.json').read_bytes(), self.ownership_before)
+        self.assertFalse((path.parent/'previous').exists())
+        self.assertFalse((path.parent/'approval.json').exists())
+        with self.assertRaises(ValueError):
+            trial.package_trial(path, self.work/'unapproved.zip')
+        trial.rollback(path)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.record.read_bytes(), self.ownership_before)
+        self.assertEqual(trial.inventory(path.parent/'rejected-candidate'), self.spec['sha256'])
+
+    def test_fresh_install_refuses_existing_empty_or_partial_targets(self):
+        with self.assertRaisesRegex(ValueError, 'must be absent'):
+            self.deploy(fresh_install=True)
+        self.remove_fixture()
+        self.target.mkdir()
+        with self.assertRaisesRegex(ValueError, 'must be absent'):
+            self.deploy(fresh_install=True)
+        (self.target/'unknown.txt').write_text('Do not overwrite')
+        with self.assertRaisesRegex(ValueError, 'must be absent'):
+            self.deploy(fresh_install=True)
+        self.assertEqual((self.target/'unknown.txt').read_text(), 'Do not overwrite')
+        self.assertEqual(self.record.read_bytes(), self.ownership_before)
+
+    def test_fresh_install_requires_matching_ownership_and_existing_unlinked_parent(self):
+        self.remove_fixture()
+        self.record.rename(self.work/'ownership-saved.json')
+        with self.assertRaises((ValueError, FileNotFoundError)):
+            self.deploy(fresh_install=True)
+        (self.work/'ownership-saved.json').rename(self.record)
+        owner = json.loads(self.ownership_before)
+        owner['target'] = str(self.target.parent/'OtherModule')
+        trial.write_json(self.record, owner)
+        with self.assertRaisesRegex(ValueError, 'Ownership target mismatch'):
+            self.deploy(fresh_install=True)
+        self.record.write_bytes(self.ownership_before)
+        with patch.object(trial, 'linked', return_value=True), self.assertRaisesRegex(ValueError, 'Linked'):
+            self.deploy(fresh_install=True)
+        self.target.parent.rename(self.target.parent.with_name('aircraft-saved'))
+        with self.assertRaisesRegex(ValueError, 'parent directory'):
+            self.deploy(fresh_install=True)
+        self.assertFalse(self.target.exists())
+
+    def test_fresh_install_rejects_reconciliation_and_in_place(self):
+        self.remove_fixture()
+        for options in ({'in_place': True}, {'reconciled': {'entry.lua': 'f'*64}}):
+            with self.assertRaisesRegex(ValueError, 'cannot use'):
+                self.deploy(fresh_install=True, **options)
+        self.assertFalse((self.work/'trials').exists())
+
+    def test_fresh_install_target_appearing_during_staging_is_preserved(self):
+        self.remove_fixture()
+        copy = shutil.copytree
+        def mutate(source, destination, *args, **kwargs):
+            result = copy(source, destination, *args, **kwargs)
+            if Path(destination).name == 'install-stage':
+                self.target.mkdir()
+                (self.target/'notes.txt').write_text('Concurrent user work')
+            return result
+        with patch.object(trial.shutil, 'copytree', side_effect=mutate):
+            with self.assertRaisesRegex(ValueError, 'changed during preparation'):
+                self.deploy(fresh_install=True)
+        self.assertEqual((self.target/'notes.txt').read_text(), 'Concurrent user work')
+        self.assertEqual(self.record.read_bytes(), self.ownership_before)
+
+    def test_fresh_install_rechecks_processes_and_target_immediately_before_rename(self):
+        self.remove_fixture()
+        calls = iter([[], [{'Name': 'DCS.exe'}]])
+        with self.assertRaisesRegex(ValueError, 'Close DCS'):
+            self.deploy(fresh_install=True, process_check=lambda: next(calls))
+        count = 0
+        def appear():
+            nonlocal count
+            count += 1
+            if count == 2:
+                self.target.mkdir()
+                (self.target/'notes.txt').write_text('Concurrent user work')
+            return []
+        with self.assertRaisesRegex(ValueError, 'appeared during preparation'):
+            self.deploy(fresh_install=True, process_check=appear)
+        self.assertEqual((self.target/'notes.txt').read_text(), 'Concurrent user work')
+        self.assertEqual(self.record.read_bytes(), self.ownership_before)
+
+    def test_fresh_install_stage_rename_failure_leaves_target_absent(self):
+        self.remove_fixture()
+        with patch.object(Path, 'rename', side_effect=OSError('synthetic rename failure')):
+            with self.assertRaisesRegex(OSError, 'synthetic rename'):
+                self.deploy(fresh_install=True)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.record.read_bytes(), self.ownership_before)
+
+    def test_fresh_install_ownership_or_receipt_failure_restores_absence(self):
+        self.remove_fixture()
+        write = trial.write_json
+        for fail_record in (True, False):
+            def fail(path, value):
+                if (path == self.record if fail_record else path.name == 'trial.json'):
+                    raise OSError('synthetic write failure')
+                return write(path, value)
+            with patch.object(trial, 'write_json', side_effect=fail):
+                with self.assertRaisesRegex(OSError, 'synthetic write'):
+                    self.deploy(fresh_install=True)
+            self.assertFalse(self.target.exists())
+            self.assertEqual(self.record.read_bytes(), self.ownership_before)
+        failures = list((self.work/'trials').glob('*/failed-candidate'))
+        self.assertEqual(len(failures), 2)
+        for folder in failures:
+            self.assertEqual(trial.inventory(folder), self.spec['sha256'])
+
+    def test_fresh_rollback_ownership_failure_restores_installed_candidate(self):
+        self.remove_fixture()
+        report = self.deploy(fresh_install=True)
+        record_before = self.record.read_bytes()
+        replace = trial.os.replace
+        def fail_once(source, destination):
+            if Path(destination) == self.record:
+                raise OSError('synthetic rollback ownership failure')
+            return replace(source, destination)
+        with patch.object(trial.os, 'replace', side_effect=fail_once):
+            with self.assertRaisesRegex(OSError, 'rollback ownership'):
+                trial.rollback(Path(report['trial']))
+        self.assertEqual(trial.inventory(self.target), self.spec['sha256'])
+        self.assertEqual(self.record.read_bytes(), record_before)
+        trial.verify_trial(Path(report['trial']))
+
     def test_complete_fresh_candidate_swap_preserves_previous_and_retires_old_names(self):
         report = self.deploy()
         self.assertEqual(report['status'], 'awaiting-user-flight-test')

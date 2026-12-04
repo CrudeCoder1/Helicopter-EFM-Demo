@@ -59,6 +59,30 @@ the previous ownership record and installed bytes remain preserved in rollback.
 No personal options, bindings, missions outside the module or other modules are
 modified. Build/assemble/test/package commands themselves still do not deploy.
 
+### Reinstall after deliberately removing an owned module
+
+If you intentionally deleted the complete AH-6L installation, use the explicit
+`--fresh-install` mode on both dry-run and apply:
+
+```powershell
+py -3 -B Build/trial.py deploy --fresh-install --receipt ../workdir/AH-6L/build/candidates/trial-01/stage/Release/latest.json --target "$env:USERPROFILE/Saved Games/DCS/Mods/aircraft/AH-6L"
+```
+
+Review the plan, then repeat with `--apply`. This mode still requires the existing
+matching external ownership record, supported Saved Games target, no links,
+process closure and fully verified matched staging/source/provenance. The target
+must be entirely absent, even an empty directory is refused, and its parent must
+already exist. A partially deleted installation is not an absent target. This
+does not bootstrap ownership of a new path or bypass ordinary missing-file/drift
+checks; it cannot be combined with `--in-place` or reconciliation.
+
+The old ownership record is preserved unchanged in the new trial. There are no
+deleted installation bytes to back up: the receipt explicitly records absence
+and a null backup. Failure recovery and explicit rollback restore the **absent
+module state** and original ownership bytes, retaining the rejected candidate
+externally rather than deleting it. Older staged candidates and rollback evidence
+remain historical recovery inputs, not proof that the deleted module still exists.
+
 ## 3. User testing and explicit acceptance
 
 The deployed receipt says `awaiting-user-flight-test`. The user launches DCS and
