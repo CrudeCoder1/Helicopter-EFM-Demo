@@ -3,6 +3,7 @@
 #include "../FlightModel/aero.h"
 #include "Systems/ElectricSystem.h"
 #include "Systems/C30Performance.h"
+#include "Systems/GovernorTrim.h"
 
 
 // N1 gas producer rpm will be main measure of engine power
@@ -132,9 +133,11 @@ private:
     void* ENGINE_TRQ = cockpitAPI.getParamHandle("ENGINE_TRQ"); // for use in digital VIDS gauge
     void* ENGINE_TOT = cockpitAPI.getParamHandle("ENGINE_TOT"); // for use in digital VIDS gauge
     void* ENGINE_TRQ_CONT_LIMIT = cockpitAPI.getParamHandle("ENGINE_TRQ_CONT_LIMIT"); // continuous torque limit [psi]
+    void* N2_GOV_REFERENCE = cockpitAPI.getParamHandle("N2_GOV_REFERENCE_PCT");
+    void* N2_GOV_TARGET = cockpitAPI.getParamHandle("N2_GOV_TARGET_PCT");
 
     double r13RateDt=.006;
-    double TargetN2 = 98.0;// adjustable governor target to be used for collective switch
+    N2Governor::Trim governorTrim;
     double N1Cmd = 100.0;// target N1 before delta limit
     double N1rate = 15.0;
     double N1_PCT = 100.0;// current N1 speed [%] (gas producer speed)
@@ -165,7 +168,7 @@ public:
     void initCold()
     {
         engineState = ENG_Off;
-        TargetN2 = 98.0;
+        governorTrim.reset();
         throttleInput = 0;
         N1_PCT = 0.0;
         N1Cmd = 0.0;
@@ -181,7 +184,7 @@ public:
     void initHot()
     {
         engineState = ENG_Running;
-        TargetN2 = 98.0;
+        governorTrim.reset();
         throttleInput = 1;
         N1_PCT = 75.0;
         N1Cmd = 75.0;
@@ -210,6 +213,11 @@ public:
     double getN1RPM()
     {
         return N1_PCT / 100.0;
+    }
+    bool governorCommand(int command, double value) { return governorTrim.command(command, value); }
+    double getGovernorReference() const { return governorTrim.reference(); }
+    double getGovernorTargetN2() const {
+        return governorTrim.reference() + LinInterp(p_flightControl->CollectiveInput, 0.0, 0.4, 0.0, 2.0);
     }
     double getTOT()
     {
@@ -257,6 +265,13 @@ public:
             engineState = ENG_Off;
         }
 
+        // The electric beeper changes only the stored reference in the governed
+        // regime. Losing power/fuel or rolling back throttle cancels held input,
+        // but retains the last reference until a new aircraft initialization.
+        governorTrim.advance(frameTime, engineState == ENG_Running && effectiveFuel &&
+            throttleInput > .95 && std::isfinite(throttleInput) && p_ElectricSystem->getDCBusVoltage() > 18.0);
+        cockpitAPI.setParamNumber(N2_GOV_REFERENCE, getGovernorReference());
+        cockpitAPI.setParamNumber(N2_GOV_TARGET, getGovernorTargetN2());
         r13RateDt=frameTime;
         switch (engineState)
         {
@@ -339,11 +354,8 @@ public:
 
             double N1Target = LinInterp(p_flightControl->CollectiveInput, 0.0, 1.0, 75.0, 102.0); ;// not the best way for base N1 target, but works for now
 
-            //TargetN2 += 0.02 * N2Adjustment;
-            //TargetN2 = limit(TargetN2, 96.0, 103.0);
-
-            //An increase in collective from idle collective causes 1-1.5% increase N2
-            double TargetN2Final = TargetN2 + LinInterp(p_flightControl->CollectiveInput, 0.0, 0.4, 0.0, 2.0);
+            // Existing collective anticipation adds up to two percentage points.
+            double TargetN2Final = getGovernorTargetN2();
             double N2error = TargetN2Final - currentN2;
             N1Cmd = N1Target + 3.0 * N2error;
             N1Cmd = limit(N1Cmd, ENG_RPM_IDLE_PCT, ENG_RPM_IDLE_PCT + throttleInput * (ENG_RPM_MAX_LIMIT_PCT - ENG_RPM_IDLE_PCT));

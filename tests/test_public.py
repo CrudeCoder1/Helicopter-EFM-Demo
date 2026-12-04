@@ -145,6 +145,19 @@ class PublicChecks(unittest.TestCase):
         self.assertIn('Source/NativeAvionics/', releases)
         self.assertNotIn('$source =', releases)
 
+    def test_release_readme_has_one_current_model_overview(self):
+        readme = (ROOT/'README.md').read_text(encoding='utf-8')
+        self.assertEqual(readme.count('## Features and specifications\n'), 1)
+        self.assertNotRegex(readme, r'\bR1[3-6]\b|#version-log|## Version log')
+        for feature in ('Physical air-density scaling', 'Time-based engine response',
+                        'Continuous drivetrain losses', 'Working collective N2 governor trim',
+                        'Operating-limit and exceedance tracking', '24-panel',
+                        '96–103%', 'one percentage point per second',
+                        'blade-torsion/control-compliance research is not part',
+                        'The damage model, sounds and modern MFD features are very early WIP',
+                        '## Provenance and notices'):
+            self.assertIn(feature, readme)
+
     def test_native_loaders_use_prefix_free_dlls_and_matching_lua_exports(self):
         entry = (ROOT/'entry.lua').read_text()
         binaries = re.search(r'binaries\s*=\s*\{(.*?)\}', entry, re.S).group(1)

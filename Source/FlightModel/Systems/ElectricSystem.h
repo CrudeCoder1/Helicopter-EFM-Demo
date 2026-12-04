@@ -133,6 +133,7 @@ public:
 	{
 		return starterPressed && DCbusVoltage>12.0;
 	}
+	double getDCBusVoltage() const { return DCbusVoltage; }
 	
 	void update(const double dt, const double rpm)
 	{

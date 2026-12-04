@@ -56,6 +56,8 @@ function post_initialize()
 	rotorIntensityOption:set(option_rotorIntensity)
 	cameraShakeOption:set(option_cameraShake)
 	SHOW_CONTROLS:set(0)
+	dev:performClickableAction(device_commands.P_N2GovTrim,0)
+	dev:performClickableAction(device_commands.CP_N2GovTrim,0)
     local birth = LockOn_Options.init_conditions.birth_place
     if birth=="AIR_HOT" or birth=="GROUND_HOT" then
 		dev:performClickableAction(device_commands.throttleIdleCutoff,0)
@@ -188,7 +190,7 @@ function update()
 	-- Update connector positions on collectives
 	get_clickable_element_reference("PNT_159"):update()-- Pilot LL
 	get_clickable_element_reference("PNT_157"):update()-- Pilot Clk Reset
-	--get_clickable_element_reference("PNT_158"):update()-- Pilot N2 gov
+	get_clickable_element_reference("PNT_158"):update()-- Pilot N2 gov
 	--get_clickable_element_reference("PNT_156"):update()-- Pilot VAW reset
 	get_clickable_element_reference("PNT_155"):update()-- Pilot Idle stop
 	--get_clickable_element_reference("PNT_160"):update()-- Pilot starter button
@@ -196,7 +198,7 @@ function update()
 
 	get_clickable_element_reference("PNT_165"):update()-- CoPilot LL
 	get_clickable_element_reference("PNT_163"):update()-- CoPilot Clk Reset
-	--get_clickable_element_reference("PNT_164"):update()-- CoPilot N2 gov
+	get_clickable_element_reference("PNT_164"):update()-- CoPilot N2 gov
 	--get_clickable_element_reference("PNT_162"):update()-- CoPilot VAW reset
 	--get_clickable_element_reference("PNT_161"):update()-- CoPilot throttle
 	--get_clickable_element_reference("PNT_166"):update()-- CoPilot starter button

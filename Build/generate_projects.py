@@ -8,7 +8,8 @@ TYPE = '{BC8A1FFA-BEE3-4634-8014-F334798102B3}'
 PROJECTS = {
     'AH6L': ('Source/FlightModel/AH6L.vcxproj', 'DynamicLibrary',
              [p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'Source/FlightModel').rglob('*.cpp'))], []),
-    'MathTests': ('tests/MathTests.vcxproj', 'Application', ['tests/math_tests.cpp'], []),
+    'MathTests': ('tests/MathTests.vcxproj', 'Application',
+                  ['tests/math_tests.cpp', 'tests/governor_tests.cpp', 'tests/governor_engine_tests.cpp'], []),
     'Module': ('Build/Module.vcxproj', 'Utility', [], ['AH6L', 'MathTests']),
 }
 
@@ -37,7 +38,7 @@ def main():
             flags = 'FM_EXPORTS;AH6L_SKID_TEST_COMMANDS=1;AH6L_COMPONENT_DAMAGE_CANDIDATE=1;AH6L_DAMAGE_CAUSES_CANDIDATE=1;AH6L_SEPARATION_CANDIDATE=1;R13_ENGINE_TIME=1;R13_FRICTION=1;R13_TAIL_POWER=1;R13_FLAP=0;R13_DENSITY=1'
             xml += ['<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(ProjectDir)include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories><PreprocessorDefinitions>'+flags+';%(PreprocessorDefinitions)</PreprocessorDefinitions></ClCompile></ItemDefinitionGroup>']
         elif name == 'MathTests':
-            xml += ['<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(RepoRoot)Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>']
+            xml += ['<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(RepoRoot)Source;$(RepoRoot)Source\\FlightModel;$(RepoRoot)Source\\FlightModel\\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>']
         if sources:
             xml += ['<ItemGroup>'+''.join('<ClCompile Include="'+relative(p, folder)+'" />' for p in sources)+'</ItemGroup>']
         if dependencies:

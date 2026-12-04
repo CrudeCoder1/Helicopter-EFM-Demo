@@ -189,6 +189,7 @@ device_commands = { -- commands for lua
 	ARC210_load = counter(),
 	ARC210_modulation = counter(),
 	ARC210_squelch = counter(),
+	P_N2GovTrim = counter(), -- pilot collective: spring-loaded decrease/neutral/increase
+	CP_N2GovTrim = counter(), -- copilot collective; independent held-command ownership
 }
-
 

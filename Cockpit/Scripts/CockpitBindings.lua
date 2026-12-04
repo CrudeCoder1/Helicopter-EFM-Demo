@@ -132,6 +132,8 @@ M.controls = {
     control(102, 'ARC210_cursor', 'RADIO_3', 109, 'ARC-210 Cursor', 'Radio ARC-210', 'hold'),
     control(103, 'ARC210_page', 'RADIO_3', 108, 'ARC-210 Display Page', 'Radio ARC-210', 'hold'),
     control(104, 'ARC210_load', 'RADIO_3', 112, 'ARC-210 Load', 'Radio ARC-210', 'hold'),
+    control(105, 'P_N2GovTrim', 'EFM_HELPER', 158, 'Pilot N2 Governor', 'Systems', 'spring', {efm=true, combineHolds=true}),
+    control(106, 'CP_N2GovTrim', 'EFM_HELPER', 164, 'Copilot N2 Governor', 'Systems', 'spring', {efm=true, combineHolds=true}),
 }
 
 -- Clickable animation alone is not an implemented system. Keep these visible

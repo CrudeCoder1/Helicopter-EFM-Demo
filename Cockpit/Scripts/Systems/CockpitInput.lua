@@ -1,7 +1,7 @@
 -- Route only the new, private input IDs through the existing clickable devices.
 -- Nothing runs per frame; startup options and legacy inputs are not changed.
 return function(catalogue, devices, commands, helper)
-    local actions = {}
+    local actions, held = {}, {}
     for _,a in ipairs(catalogue.actions()) do
         assert(not actions[a.id], 'Duplicate cockpit input ID')
         assert(devices[a.control.device] and commands[a.control.command], 'Unknown cockpit input target')
@@ -16,13 +16,24 @@ return function(catalogue, devices, commands, helper)
     return function(command, input)
         local a=actions[command]
         if not a then return false end
-        if not finite(input) then return true end
+        if not finite(input) then
+            if a.control.combineHolds then input=0 else return true end
+        end
         if not a.axis and a.operation~='hold' and input<=0 then return true end
         local c, value=a.control,a.value
         if a.operation=='axis' then
             value=(clamp(input,-1,1)+1)/2
         elseif a.operation=='hold' then
             value=input>0 and a.value or a.release
+            if c.combineHolds then
+                -- Opposite bindings cancel; releasing one must not release the other.
+                held[a.id]=input>0 and a.value or nil
+                value=0
+                for id,direction in pairs(held) do
+                    if actions[id].control==c then value=value+direction end
+                end
+                value=clamp(value,-1,1)
+            end
         elseif a.operation=='toggle' then
             local current=read(c)
             if not finite(current) then return true end

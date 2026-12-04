@@ -6,8 +6,8 @@
 <PropertyGroup Label="Configuration"><ConfigurationType>Application</ConfigurationType><UseDebugLibraries>false</UseDebugLibraries><CharacterSet>Unicode</CharacterSet><PlatformToolset>v143</PlatformToolset><PlatformToolset Condition="Exists('$(VCTargetsPath)\Platforms\x64\PlatformToolsets\v145\Toolset.props')">v145</PlatformToolset></PropertyGroup>
 <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
 <Import Project="..\Build\Project.props" />
-<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(RepoRoot)Source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>
-<ItemGroup><ClCompile Include="math_tests.cpp" /></ItemGroup>
+<ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(RepoRoot)Source;$(RepoRoot)Source\FlightModel;$(RepoRoot)Source\FlightModel\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>
+<ItemGroup><ClCompile Include="math_tests.cpp" /><ClCompile Include="governor_tests.cpp" /><ClCompile Include="governor_engine_tests.cpp" /></ItemGroup>
 <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 <Target Name="RunMathTests" AfterTargets="Build"><Exec Command="&quot;$(TargetPath)&quot;" /></Target>
 </Project>

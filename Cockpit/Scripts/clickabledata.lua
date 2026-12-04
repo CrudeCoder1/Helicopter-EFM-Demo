@@ -26,6 +26,8 @@ elements["PNT_16"] = multiposition_switch(_("FQI Selector, MAIN/AFT/BIT/FTI"),de
 -- Engines
 elements["PNT_154"]	= default_axis_limited(_("Throttle"),devices.EFM_HELPER,device_commands.throttle,154,nil,0.1,true,false,{-1,1})
 elements["PNT_155"]	= default_2_position_tumb(_("Throttle Cutoff"),	devices.EFM_HELPER, device_commands.throttleIdleCutoff, 155)
+elements["PNT_158"] = springloaded_3_pos_tumb(_("Pilot N2 Governor, DECREASE / INCREASE (hold)"), devices.EFM_HELPER, device_commands.P_N2GovTrim, device_commands.P_N2GovTrim, 158)
+elements["PNT_164"] = springloaded_3_pos_tumb(_("Copilot N2 Governor, DECREASE / INCREASE (hold)"), devices.EFM_HELPER, device_commands.CP_N2GovTrim, device_commands.CP_N2GovTrim, 164)
 
 -- Weapons panel
 elements["PNT_59"]	= default_2_position_tumb(_("AMS Power Switch, OFF/ON"),			devices.WEAPON_SYSTEM,	device_commands.AMSPwrSw,	59)

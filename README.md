@@ -4,21 +4,18 @@ A fictional community helicopter for DCS World, derived from
 [CrudeCoder1/Helicopter-EFM-Demo](https://github.com/CrudeCoder1/Helicopter-EFM-Demo).
 This is not an official Eagle Dynamics module or a claim about a real AH-6L variant.
 
-Built around a **custom blade-element flight model**, AH-6L couples individual
-rotor blades, wake flow, tail aerodynamics and engine/drivetrain loads. A
-conventional or optional modern cockpit adds stock-DCS radios, navigation,
-a targeting camera, weapons and component damage.
-See the [version log](#version-log) for the initial feature overview.
+This started from my own curiosity in flight dynamics for rotor aircrafts. I
+found the opensource original mod, which gave me a fantastic playground, with an
+already modeled working aircraft. I am extremely grateful the the DCS opensource
+community, there are a lot little gems there outside, and each one that I could
+find contributed somehow in this project. Most for helping me understanding how
+complex projects like a DCS module are built.
 
 ## Download and install
 
-Releases will provide a **ready-to-install ZIP build artifact**, including the
-compiled DLLs. No compiler, Python or source build is needed to use a release.
-The GitLab release-page link will be added once the project URL is available.
-
 1. Download the module ZIP from the release page, **not** the source-code archive.
    Check the release notes for the supported DCS version.
-2. Close DCS and ModelViewer. Back up any existing AH-6L folder **outside** `Mods`.
+2. Close DCS. Back up any existing AH-6L folder **outside** `Mods`.
 3. Extract the ZIP to a temporary folder, then copy **only its `AH-6L` directory**
    into your active DCS profile's `Mods/aircraft/` folder, usually
    `%USERPROFILE%/Saved Games/DCS/Mods/aircraft/`. The resulting layout must be
@@ -26,72 +23,35 @@ The GitLab release-page link will be added once the project URL is available.
 4. Restart DCS, select AH-6L, and configure your bindings and Special Options.
 
 Never extract the module into the official DCS installation's aircraft folders.
-The single delivery ZIP also contains `Source/NativeAvionics/`, `Provenance/` and
-`INSTALL.txt`; keep these outside `Mods`. They are source/licence and integrity
-material, not additional modules or separate downloads.
 
-## Version log
+## Features and specifications
 
-### R16 — flight-model changes since R13
+This is the consolidated specification of the current model for the first
+release. It describes implemented features, not separate development revisions
+or a manufacturer-certified performance envelope.
 
-R16 is the pilot-tested flight-model checkpoint of 1 December 2026, including
-the intervening R14 and R15 corrections; this label is not a Git release tag.
-These reviewer notes describe that checkpoint, not the later experimental builds.
+**Very early work in progress:** the damage model, sounds and modern MFD features
+are at a very early stage. Expect incomplete behaviour, rough edges and further
+changes in these areas.
 
-- **Corrected air-density conversion:** Lift, drag and power demand now use
-  physical density scaling, changing collective and pedal trim compared with R13.
-- **Actual-timestep engine response:** Engine speed, turbine temperature and oil
-  response follow elapsed simulation time, so spool-up and shutdown no longer
-  depend on an assumed fixed frame-update interval.
-- **Consistent engine-chart interpolation:** Torque and temperature estimates
-  follow matching altitude/temperature chart calculations, making power margins
-  more consistent without increasing the engine rating.
-- **Coupled tail-rotor thrust and power, with gain 1.0:** Pedal input changes yaw
-  authority and shaft-power demand together as rotor RPM varies, replacing the
-  former 1.75x thrust boost while retaining the existing blockage allowance.
-- **Interacting finite tail surfaces:** The horizontal stabilizer, fin and both
-  endplates affect one another's airflow, changing pitch and yaw balance with
-  speed and sideslip.
-- **Spatial main- and tail-rotor wash:** Rotor airflow is evaluated at the tail
-  surfaces and tail rotor, coupling hover and manoeuvring pitch/yaw response to
-  where the wakes meet the aircraft.
-- **Horizontal-tail shielding removed:** The stabilizer retains its post-stall
-  blend but no longer receives the extra shielding reduction, changing pitch
-  authority during deceleration and high-incidence flow.
-- **Continuous passive drivetrain friction:** Engine cutoff no longer switches
-  abruptly to a much larger rotor-drag estimate, changing low-power transitions
-  and rotor coast-down.
-- **Defined fuselage sideslip at zero airflow:** Rest and very-low-speed force
-  calculations avoid the previous undefined zero-flow value, preventing that
-  numerical issue from contaminating ground/hover behaviour.
-- **Strip-aware force/moment diagnostics:** This does not change handling
-  directly, but makes pitch/yaw recordings more useful by including the added
-  tail strips in the grouped force/moment totals.
+### Flight model and propulsion
 
-**Handling feedback and limits:** The pilot reported substantially more
-manageable deceleration pitch-up for the combined R16 build, not its elimination
-or a measured improvement attributable to any one change. Full-envelope handling
-and rotor overspeed during low-collective deceleration remain review items.
-R16 does not include a new engine rating, governor tune, stabilizing test-pilot
-controller or the later experimental blade-torsion/control-compliance models.
+Built around a **custom blade-element flight model**, AH-6L couples individual
+rotor blades, wake flow, tail aerodynamics and engine/drivetrain loads.
 
-### Unreleased — initial AH-6L feature overview
-
-This is the starting feature baseline for the first release, not an already
-published version. Released entries will use their exact Git tag names, newest
-first.
-
-#### Flight physics
-
-- **Five individually simulated main-rotor blades**, each divided into spanwise
-  elements. Local airflow, blade twist, cyclic/collective pitch and airfoil
-  lift/drag determine the loads around the rotor disc, including
-  advancing/retreating-blade asymmetry, stall and tip-loss effects.
-- **Dynamic blade flapping and coning**, with aerodynamic, centrifugal and
-  inertial terms coupled to aircraft motion—not just a visually tilted rotor.
-- **Dynamic induced flow** through hover, forward flight, climb and descent,
-  with a finite wake response time and empirical low-speed descent/VRS and
-  windmill-brake regime modelling.
+- **AH-6J-inspired airframe with fictional modern equipment:** five main-rotor
+  blades, a **27.35 ft / 8.34 m** main-rotor diameter, **475 RPM** nominal main-rotor
+  speed and **3,950 lb / approximately 1,792 kg** maximum gross weight. These are
+  the module's configuration values, not a certified performance guarantee.
+- **Individual blade-element aerodynamics:** each of the five main-rotor blades
+  is divided into spanwise elements. Local airflow, blade twist, cyclic/collective
+  pitch and airfoil lift/drag determine loads around the rotor disc, including
+  advancing/retreating-blade asymmetry, section stall and tip-loss effects.
+- **Dynamic blade flapping and coning**, with aerodynamic, centrifugal
+  and inertial terms coupled to aircraft motion—not just a visually tilted rotor.
+- **Dynamic induced flow and ground effect** through hover, forward flight, climb
+  and descent, with a finite inflow response time and empirical low-speed
+  descent/vortex-ring-state (VRS) and windmill-brake regime modelling.
 - **Spatial rotor-wake interference:** main- and tail-rotor induced flow is
   sampled at the tail's aerodynamic panels; main-rotor wash also changes the
   tail rotor's local airflow. Wake footprints account for convection, contraction
@@ -100,45 +60,81 @@ first.
 - **A coupled, 24-panel horseshoe-vortex tail solver** for the horizontal
   stabilizer, vertical fin and both endplates. Finite-span lift, induced drag and
   mutual surface interference are calculated together, with full-circle airfoil
-  data and a post-stall blend for the horizontal stabilizer.
+  treatment and a post-stall blend for the horizontal stabilizer. Tail forces use
+  local airflow without an additional horizontal-tail shielding reduction.
 - **Local-flow airframe aerodynamics**, including rotation-induced velocities at
   the tail, fuselage angle-of-attack/sideslip forces, yaw damping, parasite drag,
-  atmospheric density effects and height-dependent main-rotor ground effect.
+  and defined sideslip calculations at zero airflow.
+- **Physical air-density scaling:** atmospheric density is converted consistently
+  between SI and imperial rotor equations, affecting lift, drag and power demand
+  as altitude and temperature change.
 - **Coupled tail-rotor thrust and power demand**, including induced and profile
-  power, rotor-speed effects and blockage. Anti-torque thrust is not free: its
-  shaft-power demand feeds back into the drivetrain.
+  power, rotor-speed effects, main-rotor wake interference and blockage, without
+  an extra thrust boost. Pedal input changes yaw authority and shaft-power demand
+  together; anti-torque thrust is not free.
 - **A two-inertia engine/rotor drivetrain**, with separate turbine and rotor
   speeds and angular-momentum-conserving freewheel engagement. Aerodynamic rotor
   drive, clutch disengagement/re-engagement, mechanical losses and braking govern
   engine-off rotor behaviour and autorotation dynamics.
+- **Continuous drivetrain losses:** passive rotor friction varies smoothly with
+  speed rather than changing abruptly at fuel cutoff; unloaded power-turbine
+  losses increase with speed. These loss estimates are not measured coast-down
+  or turbine calibration data.
 - **Chart-informed turboshaft performance:** the Rolls-Royce 250-C30-inspired
   engine uses MD 530F power-check chart data to relate pressure altitude, ambient
-  temperature, torque and turbine outlet temperature, alongside governor response,
-  fuel flow and operating limits.
+  temperature, torque and turbine outlet temperature. Matching forward/inverse
+  chart interpolation governs temperature and available torque, including
+  hot/high power derating, without increasing the engine rating.
+- **Load-dependent fuel flow:** fuel burn follows engine load, with a low-load
+  altitude correction, main/auxiliary tank transfer and fuel-mass accounting.
+- **Time-based engine response:** N1 spool-up/down, turbine outlet temperature
+  and oil response follow elapsed simulation time instead of a fixed assumed
+  frame interval.
+- **Engine starting and shutdown:** electrical cranking, fuel admission, ignition,
+  idle stop and self-sustaining operation are distinct states. Early fuel admission
+  can cause a hot start and lasting engine damage; cutoff does not repair wear.
+- **Working collective N2 governor trim:** hold either pilot/copilot switch or a
+  keyboard/HOTAS binding (unassigned by default) to increase/decrease the governed-RPM
+  reference; release to stop adjusting. Base reference **98%**, adjustment **96–103%** at
+  **one percentage point per second**, with the existing **0–2-point collective
+  anticipation** retained. Adjustment requires a running, fuelled engine, throttle
+  above 95% and DC power. This changes governor demand, not shaft speed directly
+  or available engine power; the internal target can reach 105% at the upper stop.
+  See [governor controls and model limits](Doc/GovernorControl.md).
+- **Operating-limit and exceedance tracking:** weight/altitude/temperature-based
+  VNE, torque exposure, N1, turbine temperature and power-on/off rotor-speed checks.
+  The model uses **48.9 psi continuous / 59.6 psi five-minute torque** ceilings
+  (continuous torque reduces when temperature-limited), **694°C continuous / 768°C
+  five-minute TOT** references and **105% continuous N1**. Indications and abuse
+  modelling are not automatic protection against exceeding limits.
 - **Forces applied where they act**, preserving their roll, pitch and yaw moment
   arms, with explicit accounting to avoid double-counting shaft-torque reaction.
 - **Substepped aerodynamics and drivetrain integration**, normally using steps
   of 1 ms or less, with time-weighted force/moment handoff to DCS and diagnostic
-  checks on torque balance, angular impulse and numerical guards.
+  checks on torque balance, angular impulse and numerical guards. Frame-level
+  and tail-strip-aware force/moment recordings support pitch/yaw investigations.
 
 Low-speed descent/VRS and wake-curvature refinements include provisional
-engineering approximations; this is not a claim of resolved vortex physics or
-manufacturer-level validation.
+engineering approximations; this is not a claim of resolved vortex physics,
+complete dynamic-stall modelling or manufacturer-level validation. Experimental
+blade-torsion/control-compliance research is not part of this model.
 
-#### Aircraft systems and feedback
+### Aircraft systems and feedback
 
-- Engine starting, throttle/idle-stop controls, rotor governing, rotor brake and
-  rotor spin-down, with consequences for hot starts and rotor-brake misuse.
-- Cyclic trim and reset simulation aids, instant and FFB-friendly trim modes,
-  and optional pedal trim.
+- Rotor brake and rotor spin-down, with damage consequences for brake misuse.
+- Cyclic trim/reset simulation aids: instant capture on press or force-feedback
+  centre capture on release, without centre-wait input blocking; optional pedal trim.
 - Electrical and fuel systems, caution indications and low-rotor/engine warnings.
-- Component and skid damage, engine failures and abuse effects, fuel/oil leaks,
-  drivetrain disconnection and separation logic. Native collision/debris behavior
-  remains subject to the limitations below.
-- Rotor/engine sounds, rotor-loading audio cues, configurable buffet camera shake
-  and optional force-feedback rotor vibration.
+- **Damage model (very early WIP):** component and skid damage, engine failures
+  and abuse effects, fuel/oil leaks, drivetrain disconnection and separation logic.
+  Native collision/debris behavior remains subject to the limitations below.
+- **Sounds (very early WIP):** rotor/engine sounds and rotor-loading audio cues.
+- Configurable buffet camera shake and optional force-feedback rotor vibration.
+- Rotor presentation with stopped-blade droop, corrected running-blade coning and
+  control-linked disc tilt. Visual animation is separate from aerodynamic blade
+  motion and does not alter the flight forces.
 
-#### Cockpit, navigation and communications
+### Cockpit, navigation and communications
 
 - Conventional cockpit plus optional modern equipment selected in mission
   aircraft properties.
@@ -147,14 +143,18 @@ manufacturer-level validation.
 - Airfield/navaid catalogues, route sequencing and navigation guidance.
 - Stock-DCS radio/intercom integration for ARC-182, ARC-186 and ARC-210, with
   radio selection, tuning, volume, squelch and PTT controls; optional SRS support.
-- Pilot and copilot folding MFDs with clickable bezels, keyboard/HOTAS bindings,
-  independent display controls and a clickable MFK keypad.
+- **Modern MFDs (very early WIP):** pilot and copilot folding MFDs with clickable
+  bezels, keyboard/HOTAS bindings, independent display controls and a clickable
+  MFK keypad.
 - Modern flight/HSI, navigation/map and vertical-situation presentations, plus
   engine, fuel, weapons, laser-setup and display-settings pages.
 - Mission-local flight-plan and target management, coordinate entry and optional
   clipboard entry for the MFK/Trimble (disabled by default).
+- Shared bottom-centred MFK scratchpad, hidden when empty and omitted from TGP
+  pages; facility-type cycling and literal facility search without a separate
+  filter page.
 
-#### Sensors and weapons
+### Sensors and weapons
 
 - Optional animated chin-mounted targeting turret with pilot/copilot displays.
 - Slewing, zoom and cage controls; EO, MWIR and inverted-MWIR video modes;
@@ -165,24 +165,27 @@ manufacturer-level validation.
 - Additional fictional FN HMP400 and GIAT M621 stores, with ammunition options;
   native firing/trigger-release checks remain required for these configurations.
 - Common and side-specific weapon power/arming gates, selection controls and
-  stores/ammunition indications. Some stores depend on installed DCS core assets.
+  stores/ammunition indications. Master arm initializes SAFE on all starts;
+  hot/airborne starts power and prepare the weapon panels without authorizing fire.
+  Some stores depend on installed DCS core assets.
 
-#### Included content and development support
+### Included content and development support
 
 - Quick-start missions, conventional/modern Marianas ship-hopping missions,
   kneeboard guides, liveries and keyboard/HOTAS control catalogues.
-- In-cockpit debug readouts and CSV flight recordings with event markers;
-  optional, unassigned damage-injection controls for testing.
+- In-cockpit debug readouts and CSV flight recordings with event markers and
+  read-only engine-health, wear, oil and drivetrain status; optional, unassigned
+  damage-injection controls for testing.
 - Complete Visual Studio solution, portable source-build and verified ZIP
-  packaging scripts, a focused public test suite and manual GitLab releases.
+  packaging scripts, a focused public test suite and manual GitHub releases.
 - Final editable display, keypad and turret models, with optional Blender/EDM
   export tools; selected runtime meshes, textures and sounds included.
 
 **Compatibility and validation:** the current native bundle admits DCS
 **2.9.32.30490** only. See [DCS compatibility](Doc/DCSCompatibility.md) for supported
 versions and testing limits. This overview describes implemented
-features, not full-envelope, multiplayer, VR or hardware acceptance. Rebuilt DLLs
-and newly exported models require native testing before release; see
+features, not full-envelope, multiplayer, VR or hardware acceptance. New binary or
+model candidates need their own native testing; see
 [Operation and limits](#operation-and-limits).
 
 ## Build the project from source (developers)
@@ -237,7 +240,7 @@ the exact tested `AH-6L/` runtime, expanded native corresponding source/licences
 `Provenance/`, and `INSTALL.txt`. It contains no nested source ZIP and emits no
 separate source/provenance release files. Every archived file is hash-verified;
 existing outputs are refused. Also make matching aircraft/FM source available
-through the release's source tag. GitLab's automatic aircraft source archive does
+through the release's source tag. GitHub's automatic aircraft source archive does
 not replace the native source included in the delivery ZIP.
 
 ### Visual Studio
@@ -272,6 +275,8 @@ does not claim to possess missing original authoring files.
 
 ## Operation and limits
 
+- **The damage model, sounds and modern MFD features are very early WIP**, not
+  finished systems. Expect incomplete implementation and ongoing changes.
 - Enable **Modern MFDs and MFK Installed** in mission aircraft properties for the
   modern cockpit. Keep the supplied Lua/DLL/model set together.
 - [Modern MFD/MFK guide](Doc/ModernMFD.md): type in the shared bottom scratchpad,
@@ -282,6 +287,13 @@ does not claim to possess missing original authoring files.
   leave them **OFF / OFF / CLEAR**. Deliberately select master ARM before firing.
 - The eight [default kneeboards](Doc/Kneeboard.md) provide a dark, high-contrast
   checklist and implementation-specific ARGUS/Trimble control references.
+- For cold starts, crank with throttle at **CUTOFF**, wait for **12% N1** before
+  admitting fuel to idle, and hold the starter until **58–60% N1**. Early fuel
+  admission can cause a hot start; use the kneeboard checklist.
+- Use the collective **N2** switch with the engine running, full throttle and DC
+  power. Hold to adjust and release to stop; watch actual RPM, torque and
+  temperature. The [governor trim range](Doc/GovernorControl.md) is a reference
+  adjustment range, not an approved rotor-RPM operating range.
 - **TEST ONLY** damage bindings are optional, unassigned and destructive. Normal
   flight does not require them. Restart after deliberately injecting a failure.
 - Some stores reference installed OH-58D/Gazelle resources, not redistributed
@@ -307,16 +319,16 @@ report native checks separately. Do not commit DLLs, output, personal settings,
 recordings or model backups. Regenerate the checked-in solution after source-list
 changes with `py -3 -B Build/generate_projects.py`.
 
-### Branches and GitLab releases
+### Branches and GitHub releases
 
 Our primary/default branch is **`AH-6L`**, not `main`. Keep the original mod as a
 separate `upstream` remote; its branches (such as `upstream/main`) remain distinct
 from our own primary branch. Fetch and review upstream changes before merging.
 
-In GitLab, a **tag** names a fixed source commit; a **release** adds a page with
+In GitHub, a **tag** names a fixed source commit; a **release** adds a page with
 release notes, source archives and downloadable asset links for that tag.
 **Builds, tests, packaging and release uploads are manual.** There are no GitHub
-workflows or GitLab CI pipelines, and no PC needs to be registered as a runner.
+workflows or GitHub CI pipelines, and no PC needs to be registered as a runner.
 Pushing a branch or tag does not build binaries or create a release.
 
 Build the complete module locally using a verified native bundle, deploy and
@@ -334,9 +346,9 @@ git push origin v0.1.0
 
 Create the release manually under **Deploy > Releases**, using that existing tag
 and the exact tag name as its title. Upload the verified `AH-6L-v0.1.0.zip` and
-its `.sha256` checksum as release assets, not Git commits. The optional GitLab CLI
+its `.sha256` checksum as release assets, not Git commits. The optional GitHub CLI
 can upload them to the Generic Package Registry and link them from the release.
-See [Manual GitLab releases](Doc/GitLabReleases.md) for the complete procedure.
+See [Manual GitHub releases](Doc/GitHubReleases.md) for the complete procedure.
 Download the module ZIP to install it, not the automatically generated source
 archives, which contain no compiled DLLs.
 Existing tags/releases should not be moved or overwritten; use a new version for
@@ -351,7 +363,7 @@ obligations. This module is not endorsed by manufacturers or Eagle Dynamics.
 This fictional AH-6L fork derives from the **Helicopter-EFM-Demo / AH-6J** community
 project. Its retained project licence is **GNU GPL version 3**; see `LICENSE`.
 The name change does not remove original authors' rights or grant new rights to
-third-party assets. This notice is not a complete legal clearance for publication.
+third-party assets.
 
 Original project thread:
 https://forum.dcs.world/topic/228394-helicopter-efm-demo/
@@ -368,23 +380,18 @@ Retained original README credits:
 
 The native TGP component adapts **DCS-Avionics** by paweljarosz82, under GPL-3.0:
 https://github.com/paweljarosz82/DCS-Avionics
-Its matching source, dependency notices and licence are included under
-`Source/NativeAvionics/` in the delivery ZIP. Radio/ADF component provenance and notices are
-also provided there; aircraft cockpit Lua sources remain in this repository.
 
 GPL corresponding-source obligations apply to distributed binaries. Provide the
 matching aircraft/FM source through the release tag as well as the native source
 included in the delivery ZIP. The installable runtime subdirectory alone is not
-a source-distribution exemption. Audit complete
-asset attribution and dependencies before any public release.
+a source-distribution exemption.
 
 DCS/ED and core aircraft assets remain their respective owners' property and are
 not relicensed here. Some weapon configurations reference installed DCS core
 OH-58D/Gazelle assets; those donor resources are not copied into this package.
 AH-6L is not an official Eagle Dynamics aircraft or a historical L designation.
 
-The MFK model is newly procedurally authored for AH-6L; the Kiowa manual is a
-workflow reference, not a source of copied artwork or manufacturer CAD.
+The MFK and MFD modela are newly authored for AH-6L.
 
 ### B612 Mono fonts — SIL Open Font License 1.1
 

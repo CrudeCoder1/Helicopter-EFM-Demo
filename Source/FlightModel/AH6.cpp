@@ -404,6 +404,9 @@ bool ed_fm_make_balance(double& ax,//linear acceleration component in world coor
 // Command = Command Index (See Cockpit\Scripts\command_defs.lua), Value = Signal Value (-1 to 1 for Joystick Axis)
 void ed_fm_set_command(int command, float value)
 {
+	// Governor owns its two append-only IDs and decodes raw mouse packets once.
+	// Keep every existing command path unchanged, including its packed decoding.
+	if (Engine && Engine->governorCommand(command, value)) return;
 #if defined(AH6L_SKID_TEST_COMMANDS) && defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
 	if (damageModel && componentDamageTestCommand(*damageModel, command, value))
 	{

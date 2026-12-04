@@ -8,7 +8,12 @@ static void require(bool condition) {
     if (!condition) throw std::runtime_error("Flight-model invariant failed");
 }
 
+void governorTests();
+void governorEngineTests();
+
 int main() {
+    governorTests();
+    governorEngineTests();
     using namespace FullPackage;
     const auto z = cross({1, 0, 0}, {0, 1, 0});
     require(z.x == 0 && z.y == 0 && z.z == 1);
