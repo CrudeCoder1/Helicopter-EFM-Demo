@@ -140,10 +140,18 @@ class PublicChecks(unittest.TestCase):
                 if '://' in link or link.startswith(('#', 'mailto:')):
                     continue
                 self.assertTrue((path.parent/link.split('#')[0]).exists(), (path, link))
-        releases = (ROOT/'Doc/GitLabReleases.md').read_text(encoding='utf-8')
+        releases = (ROOT/'Doc/GitHubReleases.md').read_text(encoding='utf-8')
         self.assertIn('one delivery zip', releases.lower())
         self.assertIn('Source/NativeAvionics/', releases)
         self.assertNotIn('$source =', releases)
+        self.assertIn('gh release create', releases)
+        self.assertIn('--verify-tag --draft', releases)
+        self.assertIn('gh release upload', releases)
+        self.assertFalse((ROOT/'Doc/GitLabReleases.md').exists())
+        for path in documents:
+            text = path.read_text(encoding='utf-8')
+            for stale in ('GitLabReleases.md', 'Deploy > Releases', 'glab ', 'Generic Package Registry'):
+                self.assertNotIn(stale, text, str(path))
 
     def test_release_readme_has_one_current_model_overview(self):
         readme = (ROOT/'README.md').read_text(encoding='utf-8')

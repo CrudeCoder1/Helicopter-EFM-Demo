@@ -103,6 +103,6 @@ There are no separate delivery source archives, nested ZIPs or provenance sideca
 It does not rebuild. Provide matching aircraft/FM source through the release tag.
 Only `AH-6L/` is installed into Mods; the remaining ZIP contents stay outside it.
 Upload manually
-only after release review; see `GitLabReleases.md`. `Build/package.py` remains a
+only after release review; see [GitHubReleases.md](GitHubReleases.md). `Build/package.py` remains a
 lower-level development ZIP verifier, **not** the human-acceptance release gate.
 Keep trials/rollback and personal test reports out of Git and release uploads.

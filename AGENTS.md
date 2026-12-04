@@ -11,7 +11,7 @@
   Preserve licences, copyright attribution and dependency compatibility gates.
 - Never install or change personal DCS profiles as a build/test side effect.
 - Build, test and package locally; publish approved ZIPs/checksums manually to
-  GitLab releases, not Git. No CI pipelines or runners are configured; adding
+  GitHub releases, not Git. No CI pipelines or runners are configured; adding
   them requires a separate request. Do not register the user's PC as a runner.
 - Building a new DLL does not establish native flight or ABI acceptance. Keep
   focused tests honest about their coverage; do not bypass exact-host checks.

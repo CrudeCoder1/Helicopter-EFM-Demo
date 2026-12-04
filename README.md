@@ -325,10 +325,10 @@ Our primary/default branch is **`AH-6L`**, not `main`. Keep the original mod as 
 separate `upstream` remote; its branches (such as `upstream/main`) remain distinct
 from our own primary branch. Fetch and review upstream changes before merging.
 
-In GitHub, a **tag** names a fixed source commit; a **release** adds a page with
+On GitHub, a **tag** names a fixed source commit; a **release** adds a page with
 release notes, source archives and downloadable asset links for that tag.
 **Builds, tests, packaging and release uploads are manual.** There are no GitHub
-workflows or GitHub CI pipelines, and no PC needs to be registered as a runner.
+Actions workflows or other CI pipelines, and no PC needs to be registered as a runner.
 Pushing a branch or tag does not build binaries or create a release.
 
 Build the complete module locally using a verified native bundle, deploy and
@@ -344,10 +344,11 @@ git push origin AH-6L
 git push origin v0.1.0
 ```
 
-Create the release manually under **Deploy > Releases**, using that existing tag
+Create a draft under **Releases > Draft a new release**, using that existing tag
 and the exact tag name as its title. Upload the verified `AH-6L-v0.1.0.zip` and
-its `.sha256` checksum as release assets, not Git commits. The optional GitHub CLI
-can upload them to the Generic Package Registry and link them from the release.
+its `.sha256` checksum directly as release assets, not Git commits. Review both
+attachments before publishing. The optional GitHub CLI (`gh`) can create the
+draft and upload both files without any package registry or Actions workflow.
 See [Manual GitHub releases](Doc/GitHubReleases.md) for the complete procedure.
 Download the module ZIP to install it, not the automatically generated source
 archives, which contain no compiled DLLs.
