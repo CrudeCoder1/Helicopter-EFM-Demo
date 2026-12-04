@@ -9,9 +9,12 @@ Use the normal/default DCS profile unless another profile is explicitly requeste
 
 ## Appended engine-status block
 
-Both CSVs preserve their existing columns and append the same 27-column block,
+Both CSVs preserve their existing columns and append the same 32-column block,
 with prefix `engine_status_`. Existing yaw observation schema 1 is unchanged;
-`engine_status_schema_revision` separately identifies this Lua block as revision 1.
+`engine_status_schema_revision` separately identifies this Lua block as revision 2.
+The original 27 columns retain their positions; five rotor-overspeed fields are
+appended after `pristine`. Historical schema-1 recordings remain valid evidence
+of their original build; missing new columns are not zero-wear measurements.
 
 | Suffix | Meaning |
 |---|---|
@@ -29,7 +32,12 @@ with prefix `engine_status_`. Existing yaw observation schema 1 is unchanged;
 | `takeoff_exposure_s` | Drive model's current above-continuous-torque exposure; not an N1 timer |
 | `damage_causes_enabled` | Whether automatic damage-cause modelling is enabled in this FM build |
 | `effective_power_available_pct` | Atmospheric allowance multiplied by component `power_scale` |
-| `pristine` | Valid, intact core/compartment, full oil/output and zero recorded wear/failure flags |
+| `pristine` | Valid, intact core/compartment, full oil/output and zero recorded engine/drive/rotor wear/failure flags |
+| `rotor_overspeed_schema` | 1 when the new rotor policy publisher is available; missing/unsupported publication invalidates schema-2 samples |
+| `rotor_overspeed_wear` | Separate cumulative rotor-overspeed fatigue index, 0 none / 1 failed; not an engine-power multiplier |
+| `rotor_overspeed_exposure_s` | Current continuous time above 115% actual Nr, including the five-second allowance |
+| `rotor_overspeed_critical_s` | Current continuous time at 120% actual Nr; failure latches after 0.5 seconds |
+| `rotor_overspeed_failed` | Rotor-overspeed failure latch; its simplified consequence is main-drive disconnection |
 
 For example, atmospheric allowance 100% with `power_scale=0.85` means reduced
 engine output despite favourable atmosphere. It does not identify the cause by
@@ -37,6 +45,12 @@ itself; inspect integrity, oil and wear. Effective availability is **not actual
 instantaneous shaft power**: N1, throttle/governor and actual shaft speed still
 matter. Torque × actual shaft RPM gives mechanical power; some gauge conventions
 use nominal RPM instead.
+
+N1 up to 106% no longer adds permanent speed wear in the revised policy; the
+legacy `n1_wear` field remains for extreme N1 above that range. Thermal/oil damage
+and the separate drivetrain overtorque rule are unchanged. Rotor fatigue can be
+present with `power_scale=1`; a failed drive can also leave the engine running.
+See [damage-policy thresholds and limitations](DamageModel.md).
 
 `valid=0` means do not interpret the block as a healthy or failed engine. Missing
 parameters read as zero in DCS; the availability check rejects an all-zero missing

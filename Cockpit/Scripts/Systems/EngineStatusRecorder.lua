@@ -24,6 +24,12 @@ M.fields = {
     {"takeoff_exposure_s", "AH6L_DMG_TORQUE_EXPOSURE_S"},
     {"damage_causes_enabled", "AH6L_DMG_CAUSES_ENABLED"},
     {"effective_power_available_pct"}, {"pristine"},
+    -- Append only: the original 27 columns retain their positions.
+    {"rotor_overspeed_schema", "AH6L_DMG_ROTOR_OVERSPEED_SCHEMA"},
+    {"rotor_overspeed_wear", "AH6L_DMG_ROTOR_OVERSPEED_WEAR"},
+    {"rotor_overspeed_exposure_s", "AH6L_DMG_ROTOR_OVERSPEED_S"},
+    {"rotor_overspeed_critical_s", "AH6L_DMG_ROTOR_CRITICAL_S"},
+    {"rotor_overspeed_failed", "AH6L_DMG_ROTOR_OVERSPEED_FAILED"},
 }
 M.headers = {}
 for i, field in ipairs(M.fields) do M.headers[i] = "engine_status_" .. field[1] end
@@ -54,27 +60,29 @@ function M.new(getHandle)
         local function set(name, value) values[indices[name]] = value end
         for _, name in ipairs({"core_integrity", "compartment_integrity", "power_scale",
             "oil_fraction", "oil_pressure_scale", "drive_wear", "lubrication_wear",
-            "abuse_wear", "thermal_wear", "n1_wear"}) do
+            "abuse_wear", "thermal_wear", "n1_wear", "rotor_overspeed_wear"}) do
             if v(name) < 0 or v(name) > 1 then valid = false end
         end
-        for _, name in ipairs({"engine_out", "drive_disconnected", "damage_causes_enabled"}) do
+        for _, name in ipairs({"engine_out", "drive_disconnected", "damage_causes_enabled", "rotor_overspeed_failed"}) do
             if v(name) ~= 0 and v(name) ~= 1 then valid = false end
         end
         if v("takeoff_exposure_s") < 0 then valid = false end
+        if v("rotor_overspeed_schema") ~= 1 or v("rotor_overspeed_exposure_s") < 0 or
+            v("rotor_overspeed_critical_s") < 0 then valid = false end
         -- Missing DCS parameters read as zero. A published core is positive, or
         -- the producer reports engine-out; an all-zero missing block is invalid.
         if v("core_integrity") <= 0 and v("engine_out") ~= 1 then valid = false end
-        set("schema_revision", 1)
+        set("schema_revision", 2)
         set("sample_time_s", finite(now) and now or 0)
         set("valid", valid and 1 or 0)
         set("effective_power_available_pct", valid and
             v("atmospheric_power_available_pct") * v("power_scale") or 0)
-        local pristine = valid and v("engine_out") == 0 and v("drive_disconnected") == 0
+        local pristine = valid and v("engine_out") == 0 and v("drive_disconnected") == 0 and v("rotor_overspeed_failed") == 0
         for _, name in ipairs({"core_integrity", "compartment_integrity", "power_scale",
             "oil_fraction", "oil_pressure_scale"}) do
             pristine = pristine and v(name) == 1
         end
-        for _, name in ipairs({"drive_wear", "lubrication_wear", "abuse_wear", "thermal_wear", "n1_wear"}) do
+        for _, name in ipairs({"drive_wear", "lubrication_wear", "abuse_wear", "thermal_wear", "n1_wear", "rotor_overspeed_wear"}) do
             pristine = pristine and v(name) == 0
         end
         set("pristine", pristine and 1 or 0)

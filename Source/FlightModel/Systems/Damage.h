@@ -7,6 +7,7 @@
 #include "ComponentFailures.h"
 #include "FuelLeaks.h"
 #include "EngineAbuse.h"
+#include "RotorOverspeed.h"
 #include <cstring>
 #endif
 
@@ -33,6 +34,7 @@ private:
 	ComponentFailures::State components{componentPolicy()};
 	FuelLeaks::State fuelLeaks;
 	EngineAbuse::State engineAbuse;
+	RotorOverspeed::State rotorOverspeed;
 #endif
 
 public:
@@ -53,6 +55,7 @@ public:
 		components.reset();
 		fuelLeaks.reset();
 		engineAbuse.reset();
+		rotorOverspeed.reset();
 #endif
 		for (int i = 0; i < maxElem; i++)
 		{
@@ -96,6 +99,7 @@ public:
 		components.reset();
 		fuelLeaks.reset();
 		engineAbuse.reset();
+		rotorOverspeed.reset();
 #endif
 		for (int i = 0; i < maxElem; i++)
 		{
@@ -108,6 +112,7 @@ public:
 #if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
 		if (components.repairNeeded()) return true;
 		if (fuelLeaks.active()) return true;
+		if (rotorOverspeed.wear > 0.0) return true;
 #endif
 		// zero is fully broken
 		for (int i = 0; i < maxElem; i++)
@@ -151,6 +156,18 @@ public:
 	const FuelLeaks::State& fuelLeakState() const { return fuelLeaks; }
 	bool componentProgressProtected() const { return isImmortal; }
 	const EngineAbuse::State& engineAbuseState() const { return engineAbuse; }
+	const RotorOverspeed::State& rotorOverspeedState() const { return rotorOverspeed; }
+	void updateRotorOverspeed(double dt, double nrPct)
+	{
+#if defined(AH6L_DAMAGE_CAUSES_CANDIDATE)
+		rotorOverspeed.update(dt, nrPct, isImmortal);
+		// Separate, latched loss of coupling. Never reinterpret rotor fatigue as
+		// engine-core damage or silently multiply down otherwise healthy power.
+		if (!isImmortal && rotorOverspeed.failed()) components.forceDriveDisconnect();
+#else
+		(void)dt; (void)nrPct;
+#endif
+	}
 	void updateEngineAbuse(double dt,double n1,double tot,bool starting,bool running)
 	{
 #if defined(AH6L_DAMAGE_CAUSES_CANDIDATE)

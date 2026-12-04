@@ -10,10 +10,14 @@ static void require(bool condition) {
 
 void governorTests();
 void governorEngineTests();
+void abuseTests();
+void damagePolicyIntegrationTests();
 
 int main() {
     governorTests();
     governorEngineTests();
+    abuseTests();
+    damagePolicyIntegrationTests();
     using namespace FullPackage;
     const auto z = cross({1, 0, 0}, {0, 1, 0});
     require(z.x == 0 && z.y == 0 && z.z == 1);

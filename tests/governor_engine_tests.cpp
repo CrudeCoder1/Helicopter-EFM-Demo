@@ -121,3 +121,48 @@ void governorEngineTests() {
     check(damage.componentState().engineOut() && near(engine.getGovernorReference(), 98));
     std::cout << "PASS: governor timing/bounds/ownership/packets and mocked actual-engine integration\n";
 }
+
+void damagePolicyIntegrationTests() {
+    EFMData data;
+    data.setAtmosphere(0,288.15,340,1.225,101325);
+    FlightControls controls; controls.CollectiveInput=1;
+    ElectricSystem electric; electric.initHot();
+    AH6LDamage damage; damage.init();
+    TurboshaftEngine engine(data,controls,electric);
+    engine.attachDamage(damage); engine.initHot();
+    // Fixed low N2 requests maximum governed N1. This is an engine-header test,
+    // not a promise of hover performance or a coupled flight/drivetrain test.
+    for (int i=0; i<60000; ++i) {
+        data.update(.01); engine.update(.01,true,90);
+        damage.updateRotorOverspeed(.01,100);
+    }
+    check(near(engine.getN1PCT(),106));
+    check(damage.engineAbuseState().speedWear==0);
+    check(damage.engineAbuseState().thermalWear==0);
+    check(damage.componentState().powerScale()==1);
+    check(!damage.componentState().driveDisconnected());
+    for (int i=0; i<6500; ++i) damage.updateRotorOverspeed(.01,116);
+    check(near(damage.rotorOverspeedState().wear,.02));
+    check(damage.isRepairNeeded() && !damage.componentState().driveDisconnected());
+    check(damage.componentState().powerScale()==1); // Fatigue index is not an engine power multiplier.
+    for (int i=0; i<49; ++i) damage.updateRotorOverspeed(.01,120);
+    check(!damage.componentState().driveDisconnected());
+    damage.updateRotorOverspeed(.01,120);
+    check(damage.rotorOverspeedState().failed() && damage.componentState().driveDisconnected());
+    check(!damage.componentState().engineOut() && damage.componentState().powerScale()==1);
+    const auto free=ComponentFailures::driveStep(true,50,49,1000,-100,150,353,.01);
+    check(!free.engaged && free.transmittedTorque==0 && free.rotorSpeed>0);
+    damage.onRepair();
+    check(damage.rotorOverspeedState().wear==0 && !damage.isRepairNeeded());
+    damage.setImmortal(true);
+    for (int i=0; i<100; ++i) damage.updateRotorOverspeed(.01,120);
+    check(!damage.componentState().driveDisconnected() && damage.rotorOverspeedState().wear==0);
+    damage.setImmortal(false);
+    damage.plannedComponentFailure("main_drive_disconnect");
+    check(damage.componentState().driveDisconnected());
+    damage.init(); check(!damage.componentState().driveDisconnected());
+    damage.onAirframeDamage(11,.5); check(near(damage.componentState().powerScale(),.5));
+    damage.init(); damage.updateEngineAbuse(2,20,950,true,false);
+    check(damage.engineAbuseState().thermalWear>0 && damage.componentState().powerScale()<1);
+    std::cout << "PASS: actual-engine 10-minute maximum-N1 demand, independent rotor failure/repair/protection and retained other damage causes\n";
+}

@@ -20,7 +20,7 @@ local function healthy()
     for _, f in ipairs(module.fields) do if f[2] then state[f[2]] = 0 end end
     for _, name in ipairs({"AH6L_DMG_ENGINE_CORE", "AH6L_DMG_ENGINE_COMPARTMENT",
         "AH6L_DMG_POWER_SCALE", "AH6L_DMG_OIL_FRACTION", "AH6L_DMG_ENGINE_OIL_SCALE",
-        "AH6L_DMG_CAUSES_ENABLED"}) do state[name] = 1 end
+        "AH6L_DMG_CAUSES_ENABLED", "AH6L_DMG_ROTOR_OVERSPEED_SCHEMA"}) do state[name] = 1 end
     state.DBG_DERATE = 100; state.DBG_N1 = 95; state.EFM_N2_RPM = 100
     state.ENGINE_TRQ = 45; state.DBG_TOT = 650; state.DBG_THROTTLE_PCT = 100
     state.DBG_ENGINE_GROSS_TORQUE = 3500; state.DBG_FAT_C = 7
@@ -32,10 +32,19 @@ local function check(values, name, expected)
     assert(get(values, name) == expected, name..": "..tostring(get(values, name)))
 end
 local reader = module.new(handle)
-assert(#module.headers == 27 and #module.fields == 27)
+assert(#module.headers == 32 and #module.fields == 32)
+local legacyNames={'schema_revision','valid','sample_time_s','n1_pct','n2_pct','torque_psi','tot_c',
+    'throttle_pct','gross_torque_ftlb','atmospheric_power_available_pct','ambient_temp_c','core_integrity',
+    'compartment_integrity','power_scale','oil_fraction','oil_pressure_scale','engine_out','drive_disconnected',
+    'drive_wear','lubrication_wear','abuse_wear','thermal_wear','n1_wear','takeoff_exposure_s',
+    'damage_causes_enabled','effective_power_available_pct','pristine'}
+for i,name in ipairs(legacyNames) do assert(module.headers[i]=='engine_status_'..name) end
+assert(module.headers[26]=='engine_status_effective_power_available_pct')
+assert(module.headers[27]=='engine_status_pristine')
+assert(module.headers[28]=='engine_status_rotor_overspeed_schema')
 healthy()
 local v = reader:read(12)
-check(v, "schema_revision", 1); check(v, "valid", 1); check(v, "pristine", 1)
+check(v, "schema_revision", 2); check(v, "valid", 1); check(v, "pristine", 1)
 check(v, "sample_time_s", 12); check(v, "effective_power_available_pct", 100)
 state.AH6L_DMG_POWER_SCALE = .846978
 state.AH6L_DMG_ENGINE_ABUSE = .2186; state.AH6L_DMG_THERMAL_WEAR = .2186
@@ -62,6 +71,18 @@ check(v, "valid", 0); check(v, "oil_fraction", 0)
 healthy(); state.AH6L_DMG_POWER_SCALE = 1.1
 check(reader:read(18), "valid", 0)
 healthy(); check(reader:read(-1), "valid", 0)
+healthy(); state.AH6L_DMG_ROTOR_OVERSPEED_SCHEMA=0
+check(reader:read(18), "valid", 0) -- Old/missing rotor publisher is not silently healthy.
+healthy(); state.AH6L_DMG_ROTOR_OVERSPEED_WEAR=.02;state.AH6L_DMG_ROTOR_OVERSPEED_S=65
+v=reader:read(19)
+check(v,'valid',1);check(v,'pristine',0);check(v,'power_scale',1)
+check(v,'rotor_overspeed_wear',.02);check(v,'rotor_overspeed_exposure_s',65)
+state.AH6L_DMG_ROTOR_OVERSPEED_FAILED=1;state.AH6L_DMG_DRIVE_DISCONNECTED=1
+check(reader:read(19),'rotor_overspeed_failed',1)
+for name,value in pairs({AH6L_DMG_ROTOR_OVERSPEED_WEAR=1.1, AH6L_DMG_ROTOR_OVERSPEED_S=-1,
+    AH6L_DMG_ROTOR_CRITICAL_S=math.huge, AH6L_DMG_ROTOR_OVERSPEED_FAILED=.5}) do
+    healthy();state[name]=value;check(reader:read(19),'valid',0)
+end
 assert(next(writes) == nil, "Health sampler wrote parameters")
 
 -- Execute the actual main CSV header builder and row writer, without unrelated

@@ -25,7 +25,7 @@ class EngineStatusChecks(unittest.TestCase):
     def test_sampled_parameters_have_existing_fm_publishers(self):
         text = (ROOT/MODULE).read_text()
         parameters = re.findall(r'\{"[a-z0-9_]+", "([A-Z0-9_]+)"\}', text)
-        self.assertEqual(len(parameters), 22)
+        self.assertEqual(len(parameters), 27)
         publishers = '\n'.join(p.read_text(encoding='utf-8')
                                for p in (ROOT/'Source/FlightModel').rglob('*')
                                if p.is_file() and p.suffix in ('.cpp', '.h'))

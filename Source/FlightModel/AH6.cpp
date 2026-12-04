@@ -177,13 +177,18 @@ void ed_fm_simulate(double dt)
 		const char* names[] = {"AH6L_DMG_ENGINE_CORE", "AH6L_DMG_ENGINE_COMPARTMENT", "AH6L_DMG_POWER_SCALE",
 			"AH6L_DMG_OIL_FRACTION", "AH6L_DMG_ENGINE_OIL_SCALE", "AH6L_DMG_ENGINE_OUT",
 			"AH6L_DMG_DRIVE_DISCONNECTED", "AH6L_DMG_DRIVE_WEAR", "AH6L_DMG_LUBE_WEAR",
-			"AH6L_DMG_ENGINE_ABUSE", "AH6L_DMG_THERMAL_WEAR", "AH6L_DMG_N1_WEAR", "AH6L_DMG_TORQUE_EXPOSURE_S"};
+			"AH6L_DMG_ENGINE_ABUSE", "AH6L_DMG_THERMAL_WEAR", "AH6L_DMG_N1_WEAR", "AH6L_DMG_TORQUE_EXPOSURE_S",
+			"AH6L_DMG_ROTOR_OVERSPEED_SCHEMA", "AH6L_DMG_ROTOR_OVERSPEED_WEAR", "AH6L_DMG_ROTOR_OVERSPEED_S",
+			"AH6L_DMG_ROTOR_CRITICAL_S", "AH6L_DMG_ROTOR_OVERSPEED_FAILED"};
 		const double values[] = {condition.engineCoreIntegrity(), condition.engineCompartmentIntegrity(), condition.powerScale(),
 			condition.oilFraction(), condition.oilPressureScale(), condition.engineOut() ? 1.0 : 0.0,
 			condition.driveDisconnected() ? 1.0 : 0.0, condition.driveDamage(), condition.lubricationDamage(),
 			condition.engineAbuseDamage(), damageModel->engineAbuseState().thermalWear,
-			damageModel->engineAbuseState().speedWear, condition.takeoffExposure_s()};
-		for (int i = 0; i < 13; ++i) cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(names[i]), values[i]);
+			damageModel->engineAbuseState().speedWear, condition.takeoffExposure_s(), 1.0,
+			damageModel->rotorOverspeedState().wear, damageModel->rotorOverspeedState().exposure_s,
+			damageModel->rotorOverspeedState().critical_s, damageModel->rotorOverspeedState().failed() ? 1.0 : 0.0};
+		for (std::size_t i = 0; i < sizeof(values)/sizeof(values[0]); ++i)
+			cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(names[i]), values[i]);
 #if defined(AH6L_DAMAGE_CAUSES_CANDIDATE)
 		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("AH6L_DMG_CAUSES_ENABLED"),1.0);
 #else

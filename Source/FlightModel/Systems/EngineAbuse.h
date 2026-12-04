@@ -49,8 +49,11 @@ namespace EngineAbuse
                     thermalWear+=beyond(runningTransient_s,dt,12.0)*sqLoad(1.0+(tot-768.0)/137.0)/60.0;
                 else runningTransient_s=0.0;
                 if(tot>905.0) thermalWear+=dt*sqLoad((tot-905.0)/100.0)/15.0;
-                // 105% N1 continuous; 106% /10 s. No instantaneous trip.
-                if(n1>105.0) speedWear+=beyond(n1High_s,dt,10.0)*sqLoad(n1-105.0)/120.0;
+                // Retain exposure tracking, but the model governor is allowed to
+                // demand up to 106% N1. Do not invent permanent power loss merely
+                // for using that normal modelled range. Operating-limit warnings
+                // remain unchanged; only N1 beyond 106% retains extreme-speed wear.
+                if(n1>105.0) n1High_s=std::min(1e9,n1High_s+dt);
                 else n1High_s=0.0;
                 if(n1>106.0) speedWear+=dt*sqLoad(n1-106.0)/30.0;
             }

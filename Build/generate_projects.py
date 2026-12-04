@@ -9,7 +9,8 @@ PROJECTS = {
     'AH6L': ('Source/FlightModel/AH6L.vcxproj', 'DynamicLibrary',
              [p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'Source/FlightModel').rglob('*.cpp'))], []),
     'MathTests': ('tests/MathTests.vcxproj', 'Application',
-                  ['tests/math_tests.cpp', 'tests/governor_tests.cpp', 'tests/governor_engine_tests.cpp'], []),
+                  ['tests/math_tests.cpp', 'tests/governor_tests.cpp', 'tests/governor_engine_tests.cpp',
+                   'tests/abuse_tests.cpp'], []),
     'Module': ('Build/Module.vcxproj', 'Utility', [], ['AH6L', 'MathTests']),
 }
 

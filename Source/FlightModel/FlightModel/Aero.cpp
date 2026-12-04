@@ -1178,6 +1178,11 @@ void AH6LAero::RotorDegreeOfFreedom(double engtorque)
 	netMRTorque += mainRotorDriveTorque;
 	OmegaE = limit(drivetrain.engineSpeed, 0.0, OmegaT * 1.2);
 	Omega = limit(drivetrain.rotorSpeed, 0.0, OmegaT * 1.2);
+#if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+	// Actual accepted rotor speed, not N1 or the independently turning N2 shaft.
+	// Evaluate once per aerodynamic substep; retain the existing speed guard.
+	p_Damage->updateRotorOverspeed(dt, Omega / OmegaT * 100.0);
+#endif
 	const bool speedGuard = OmegaE != drivetrain.engineSpeed || Omega != drivetrain.rotorSpeed;
 	const double engineAccel = dt > 0.0 ? (OmegaE - oldEngineSpeed) / dt : 0.0;
 	// Feed actual rotor acceleration back into next-step blade inertial shears.

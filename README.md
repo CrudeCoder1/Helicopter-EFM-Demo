@@ -136,6 +136,12 @@ blade-torsion/control-compliance research is not part of this model.
 - **Damage model (very early WIP):** component and skid damage, engine failures
   and abuse effects, fuel/oil leaks, drivetrain disconnection and separation logic.
   Native collision/debris behavior remains subject to the limitations below.
+- **Separate engine and rotor wear:** normal modelled N1 demand through 106% does
+  not cause permanent speed-related engine power loss. Rotor overspeed adds
+  progressive fatigue above 115% Nr after five seconds; 120% Nr for 0.5 seconds
+  triggers a simplified drive disconnection. Existing overtorque, temperature,
+  oil-loss, brake-misuse and battle damage remain. These are provisional damage
+  settings, not safe RPM limits; see [damage policy](Doc/DamageModel.md).
 - **Sounds (very early WIP):** rotor/engine sounds and rotor-loading audio cues.
 - Configurable buffet camera shake and optional force-feedback rotor vibration.
 - Rotor presentation with stopped-blade droop, corrected running-blade coning and
