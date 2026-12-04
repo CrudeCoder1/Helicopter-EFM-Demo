@@ -1,5 +1,5 @@
 -- Shared aircraft data/reserve/laser settings; independent view on each head.
--- No fuel, engine or weapon controls. The only native write is explicit LSR ENT.
+-- No fuel, engine or weapon controls. Native code write requires an explicit CODE field transfer.
 local M={pages={MAIN=0,SYSTEMS=1,ENG=2,FUEL=3,WPN=4,LSR=5,SETTINGS=6},LOW_FUEL_LB=80}
 local function finite(v)return type(v)=='number'and v==v and math.abs(v)<math.huge end
 local function bound(v,a,b)return finite(v)and v>=a and v<=b end
@@ -35,77 +35,51 @@ function M.fuelTimes(main,aft,flow,aux,reserve)
     return elapsed,untilReserve or elapsed,fill<drain
 end
 function M.new(env)
-    local s={heads={{menu='MAIN'},{menu='MAIN'}},reserveMode='LB',reserve=80,focus=nil,lastTime=nil,flow=nil,clipboardRevision=0}
+    local s={heads={{menu='MAIN'},{menu='MAIN'}},reserveMode='LB',reserve=80,lastTime=nil,flow=nil}
     local get,set=env.get,env.set
-    function s:cancel(side,message)
-        if self.focus and(not side or self.focus.side==side)then
-            self.clipboardRevision=self.clipboardRevision+1
-            local h=self.heads[self.focus.side];h.notice=message or'ENTRY CANCELLED';self.focus=nil
-        end
-    end
+    local scratch=assert(env.scratch)
     function s:visible(side,menu,available)
         local h=self.heads[side]
-        if not available or h.menu~=menu then self:cancel(side)end
         if h.menu~=menu then h.notice=''end
         h.menu=menu;h.available=available
         set('AH6LSYS_'..(side==1 and'PILOT'or'COPILOT')..'_PAGE',M.pages[menu]or 0)
     end
     function s:edit(side,kind)
-        self:cancel(nil,'OTHER MFD HAS KEYBOARD')
-        if env.begin then env.begin()end
-        self.clipboardRevision=self.clipboardRevision+1
-        self.focus={side=side,kind=kind,text='',cursor=0};self.heads[side].notice='MFK: ENT ACCEPT / CLR CLEAR'
+        local h=self.heads[side];if not h.available then return false end
+        return scratch:apply(function(text,deleting)
+            if kind=='CODE'then
+                if deleting then return false,'LASER CODE CANNOT BE CLEARED'end
+                local code=tonumber(text)
+                if not text:match('^%d%d%d%d$')or not M.validCode(code)then return false,'INVALID LASER CODE'end
+                if get('AH6LTGP_INSTALLED')~=1 or not M.validCode(get('AH6LCAMERA_LASER_CODE'))or not env.laser then
+                    return false,'LASER UNAVAILABLE'
+                end
+                if not env.laser(code)then return false,'LASER CODE NOT SENT'end
+                self.pendingCode=code;self.pendingTime=self.lastTime;h.notice='SETTING CODE'
+            else
+                local value=deleting and 0 or tonumber(text)
+                if not deleting and(#text>7 or not(text:match('^%d+%.?%d*$')or text:match('^%.%d+$')))then return false,'INVALID RESERVE'end
+                if not bound(value,0,kind=='LB'and 813 or 599)then return false,'INVALID RESERVE'end
+                self.reserveMode=kind;self.reserve=value;h.notice=deleting and'RESERVE CLEARED / ZERO'or'RESERVE ACCEPTED'
+            end
+            return true
+        end)
     end
     function s:button(side,key)
         local h=self.heads[side]
         if not h.available then return end
+        if not(h.menu=='FUEL'and(key=='L1'or key=='L2')or h.menu=='LSR'and key=='L1')then scratch:cancelDelete()end
         if h.menu=='FUEL'and(key=='L1'or key=='L2')then self:edit(side,key=='L1'and'LB'or'MIN')
-        elseif h.menu=='FUEL'and key=='L3'then self:cancel();self.reserveMode='LB';self.reserve=M.LOW_FUEL_LB;h.notice='RESERVE RESET / 80 LB'
+        elseif h.menu=='FUEL'and key=='L3'then self.reserveMode='LB';self.reserve=M.LOW_FUEL_LB;h.notice='RESERVE RESET / 80 LB'
         elseif h.menu=='LSR'and key=='L1'then
-            if get('AH6LTGP_INSTALLED')==1 and M.validCode(get('AH6LCAMERA_LASER_CODE'))then self:edit(side,'CODE')
-            else h.notice='LASER UNAVAILABLE'end
+            self:edit(side,'CODE')
         end
     end
     function s:paste(text)
-        local f=self.focus;if not f then return false end
-        self.clipboardRevision=self.clipboardRevision+1
-        local h=self.heads[f.side];if not h.available then self:cancel();return false end
-        -- Insert a bounded numeric draft atomically at the normal MFK cursor.
-        -- Never turn clipboard content into commands or implicitly press ENT.
-        local maximum=f.kind=='CODE'and 4 or 7
-        if type(text)~='string'or #text==0 or #text>maximum then h.notice='CLIPBOARD TOO LONG / EMPTY';return false end
-        local draft=f.text:sub(1,f.cursor)..text..f.text:sub(f.cursor+1)
-        local valid=f.kind=='CODE'and draft:match('^%d+$')or f.kind~='CODE'and draft:match('^%d*%.?%d*$')
-        if not valid then h.notice='NUMERIC FIELD';return false end
-        if #draft>maximum then h.notice='MAX '..maximum..' CHARACTERS';return false end
-        f.text=draft;f.cursor=f.cursor+#text;h.notice='MFK: ENT ACCEPT / CLR CLEAR';return true
+        return scratch:paste(text)
     end
     function s:key(key)
-        local f=self.focus;if not f then return end
-        self.clipboardRevision=self.clipboardRevision+1
-        local h=self.heads[f.side];if not h.available then self:cancel();return end
-        if key=='CLR'then f.text='';f.cursor=0;h.notice='FIELD CLEARED / ENT TO ACCEPT'
-        elseif key=='DEL'then
-            if f.cursor>0 then f.text=f.text:sub(1,f.cursor-1)..f.text:sub(f.cursor+1);f.cursor=f.cursor-1 end
-        elseif key=='LEFT'then f.cursor=math.max(0,f.cursor-1)
-        elseif key=='RIGHT'then f.cursor=math.min(#f.text,f.cursor+1)
-        elseif key=='RTN'or key=='ENT'then
-            local v=tonumber(f.text)
-            if f.kind=='CODE'then
-                if #f.text~=4 or not M.validCode(v)then h.notice='INVALID LASER CODE';return end
-                if get('AH6LTGP_INSTALLED')~=1 or not env.laser then h.notice='LASER UNAVAILABLE';return end
-                local ok=env.laser(v)
-                if not ok then h.notice='LASER CODE NOT SENT';return end
-                self.pendingCode=v;self.pendingTime=self.lastTime;h.notice='SETTING CODE'
-            else
-                if not bound(v,0,f.kind=='LB'and 813 or 599)then h.notice='INVALID RESERVE';return end
-                self.reserveMode=f.kind;self.reserve=v;h.notice='RESERVE ACCEPTED'
-            end
-            self.focus=nil
-        elseif type(key)=='string'and(key:match('^%d$')or(key=='DOT'and f.kind~='CODE'and not f.text:find('.',1,true)))then
-            local ch=key=='DOT'and'.'or key;local maximum=f.kind=='CODE'and 4 or 7
-            if #f.text<maximum then f.text=f.text:sub(1,f.cursor)..ch..f.text:sub(f.cursor+1);f.cursor=f.cursor+1 end
-        end
+        return scratch:key(key)
     end
     function s:update(now)
         local live=bound(get('FM_PHYSICS_REVISION'),1,1000000)
@@ -219,10 +193,7 @@ function M.new(env)
         set('AH6LSYS_WPN_SELECT',fresh and('SELECT '..(({[-1]='LEFT',[0]='BOTH',[1]='RIGHT'})[get('AH6LWPN_SELECTOR')]or'N/A'))or'SELECT N/A')
         for i,h in ipairs(self.heads)do
             local p='AH6LSYS_'..(i==1 and'PILOT'or'COPILOT')..'_'
-            local f=self.focus and self.focus.side==i and self.focus
-            set(p..'ENTRY',f and((f.kind=='CODE'and'CODE 'or'RSV ')..f.text:sub(1,f.cursor)..'_'..f.text:sub(f.cursor+1))or'')
-            set(p..'EDIT',f and 1 or 0)
-            set(p..'EDIT_TITLE',f and(f.kind=='CODE'and'LASER CODE'or('RESERVE '..f.kind))or'')
+            set(p..'ENTRY','');set(p..'EDIT',0);set(p..'EDIT_TITLE','')
             set(p..'NOTICE',h.notice or'')
         end
     end

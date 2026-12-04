@@ -9,11 +9,11 @@ function M.attach(ui,state,Guidance,Catalogue,services)
         originalHome(self,side,page)
     end
     local function openPlan(side)
-        local h=ui.heads[side];ui:cancelFocus(side)
+        local h=ui.heads[side]
         h.planEdit=state:planDraft();h.planEdit.browse=state.activePlanIndex or 1;h.page='FPL';h.notice='DRAFT / ACTIVATE TO USE'
     end
     local function facilities(h)
-        local cat=services.catalogue();local rows=cat and cat:list(services.own(),h.facFilter or 1)or{}
+        local cat=services.catalogue();local rows=cat and cat:list(services.own(),h.facFilter or 1,h.facSearch)or{}
         local selected=h.facBrowse or 1
         if h.facId then for i,row in ipairs(rows)do if row.point.id==h.facId then selected=i;break end end end
         selected=math.max(1,math.min(#rows,selected));h.facBrowse=selected
@@ -62,6 +62,7 @@ function M.attach(ui,state,Guidance,Catalogue,services)
         if form and form.original and not self.heads[side].form then state.planRevision=state.planRevision+1 end
     end
     function ui:button(side,key,convert,describe,supplied)
+        if not(self.heads[side].page=='FORM'and key:match('^L[1-4]$'))then self.scratch:cancelDelete()end
         if self:flightButton(side,key)then return end
         local h=self.heads[side]
         if not self.active[side]then return originalButton(self,side,key,convert,describe,supplied)end
@@ -104,7 +105,17 @@ function M.attach(ui,state,Guidance,Catalogue,services)
         elseif h.page=='FAC'then
             local rows,i,cat=facilities(h)
             if browse(h,key,#rows,'facBrowse')then h.facId=rows[h.facBrowse]and rows[h.facBrowse].point.id;return end
-            if key=='R1'then h.facFilter=(h.facFilter or 1)%#Catalogue.FILTERS+1;h.facId=nil;h.facBrowse=1
+            if key=='R1'then
+                h.facFilter=(h.facFilter or 1)%#Catalogue.FILTERS+1;h.facId=nil;h.facBrowse=1;h.notice=''
+            elseif key=='L5'then
+                local function apply(query)h.facSearch=query;h.facId=nil;h.facBrowse=1;h.notice='';return true end
+                if self.scratch.text==''and not self.scratch.fault then
+                    apply('');self.scratch:clear()
+                else self.scratch:apply(function(raw)
+                    local query,err=Catalogue.searchQuery(raw)
+                    if query==nil then return false,err end
+                    return apply(query)
+                end)end
             elseif key=='R4'then h.page=h.planEdit and'PICK'or'LIST'
             elseif key=='R6'or key=='BACK'then h.page=h.planEdit and'PICK'or'SETUP'
             elseif cat and rows[i]and(key=='R3'or key=='R5'or(key=='R2'and not h.planEdit))then
@@ -135,12 +146,16 @@ function M.attach(ui,state,Guidance,Catalogue,services)
                 f.DETAIL='ADD AFTER SELECTED ROW';f.TARGET_NAME='STORED POINT DATABASE'
             else
                 rows,selected=facilities(h);local filter=Catalogue.FILTERS[h.facFilter or 1]
-                f.R1='FILTER '..filter;f.R2=not h.planEdit and'DIRECT'or'';f.R3='STORE WPT';f.R4='WPT LIST';f.R5=h.planEdit and'ADD AFTER'or''
-                f.DETAIL=rows[selected]and Catalogue.description(rows[selected].point)or'NO FACILITIES / CHECK DATA'
+                f.L5='SEARCH';f.R1='FILTER\n'..filter;f.R2=not h.planEdit and'DIRECT'or'';f.R3='STORE WPT';f.R4='WPT LIST';f.R5=h.planEdit and'ADD AFTER'or''
+                f.DETAIL=rows[selected]and Catalogue.description(rows[selected].point)or'NO MATCHING FACILITIES'
                 f.FACILITY_DETAIL=f.DETAIL
-                f.DETAIL=rows[selected]and Catalogue.description(rows[selected].point):match('^[^\n]+')or'NO FACILITIES / CHECK DATA'
+                f.DETAIL=rows[selected]and Catalogue.description(rows[selected].point):match('^[^\n]+')or'NO MATCHING FACILITIES'
                 local p=rows[selected]and rows[selected].point
-                f.TARGET_NAME=p and(p.name:sub(1,27)..(#p.name>27 and'...'or''))or string.format('%s / %d FACILITIES',filter,#rows)
+                f.TARGET_NAME=string.format('FILTER %s / %d FOUND',filter,#rows)
+                if h.facSearch and h.facSearch~=''then
+                    f.TARGET_NAME=f.TARGET_NAME..'\nFIND '..h.facSearch:sub(1,26)..(#h.facSearch>26 and'...'or'')
+                end
+                f.FACILITY_NAME=p and(p.name:sub(1,32)..(#p.name>32 and'...'or''))or'NO MATCHING FACILITIES'
             end
             local start=math.floor((selected-1)/8)*8+1
             for row=1,8 do

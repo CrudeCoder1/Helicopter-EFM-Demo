@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Updated from the inherited condensed kneeboard checklist. Simulator use only.
+     Editable replacement artwork, not a recovered upstream authoring source. -->
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="1352" viewBox="0 0 900 1352" font-family="Arial, Helvetica, sans-serif" fill="#FFFFFF">
+  <rect x="0" y="0" width="900" height="1352" fill="#0B1118" />
+  <text x="450" y="40" text-anchor="middle" font-size="31" font-weight="bold">AH-6L Condensed Checklist</text>
+  <rect x="10" y="58" width="440" height="35" fill="#233C50" />
+  <text x="30" y="83" font-size="21" font-weight="bold" fill="white">BEFORE STARTING ENGINE</text>
+  <text x="18" y="121" font-size="21">Lights</text><text x="440" y="121" text-anchor="end" font-size="21">As required</text>
+  <text x="18" y="149" font-size="21">Start pump</text><text x="440" y="149" text-anchor="end" font-size="21">ON</text>
+  <text x="18" y="177" font-size="21">Battery switch</text><text x="440" y="177" text-anchor="end" font-size="21">BATT</text>
+  <text x="18" y="205" font-size="21" font-weight="bold">Throttle</text><text x="440" y="205" text-anchor="end" font-size="21" font-weight="bold" fill="#FFD166">CUTOFF</text>
+  <text x="18" y="233" font-size="21">Collective / rotor brake</text><text x="440" y="233" text-anchor="end" font-size="21">DOWN / OFF</text>
+  <rect x="10" y="250" width="440" height="35" fill="#233C50" />
+  <text x="30" y="275" font-size="21" font-weight="bold" fill="white">STARTING ENGINE - IN THIS ORDER</text>
+  <text x="18" y="313" font-size="21">1. Starter</text><text x="440" y="313" text-anchor="end" font-size="21" font-weight="bold">PRESS AND HOLD</text>
+  <text x="18" y="341" font-size="21" font-weight="bold">2. N1</text><text x="440" y="341" text-anchor="end" font-size="21" font-weight="bold" fill="#FFD166">WAIT FOR 12%</text>
+  <text x="18" y="369" font-size="21" font-weight="bold">3. Throttle</text><text x="440" y="369" text-anchor="end" font-size="21" font-weight="bold" fill="#FFD166">THEN TO IDLE</text>
+  <text x="18" y="397" font-size="20">Keep holding starter; monitor N1 and TOT.</text>
+  <text x="18" y="425" font-size="21">4. Starter</text><text x="440" y="425" text-anchor="end" font-size="21">RELEASE AT 58-60% N1</text>
+  <text x="18" y="453" font-size="21">5. Idle</text><text x="440" y="453" text-anchor="end" font-size="21">STABLE, ~64% N1</text>
+  <text x="18" y="481" font-size="21">Generator switch</text><text x="440" y="481" text-anchor="end" font-size="21">ON</text>
+  <text x="18" y="509" font-size="21">Inverter switch</text><text x="440" y="509" text-anchor="end" font-size="21">ON</text>
+  <text x="18" y="537" font-size="21">Attitude indicator</text><text x="440" y="537" text-anchor="end" font-size="21">ON</text>
+  <text x="18" y="565" font-size="21">Master radio switch</text><text x="440" y="565" text-anchor="end" font-size="21">ON</text>
+  <text x="18" y="593" font-size="21">Navigation equipment</text><text x="440" y="593" text-anchor="end" font-size="21">As required</text>
+  <text x="18" y="621" font-size="21">Mission equipment</text><text x="440" y="621" text-anchor="end" font-size="21">As required</text>
+  <rect x="10" y="638" width="440" height="35" fill="#233C50" />
+  <text x="30" y="663" font-size="21" font-weight="bold" fill="white">ENGINE RUN-UP</text>
+  <text x="18" y="701" font-size="21">Throttle</text><text x="440" y="701" text-anchor="end" font-size="21">Full open</text>
+  <text x="18" y="729" font-size="21">Scav air</text><text x="440" y="729" text-anchor="end" font-size="21">ON</text>
+  <text x="18" y="757" font-size="21">Altimeter</text><text x="440" y="757" text-anchor="end" font-size="21">Set</text>
+  <text x="18" y="785" font-size="21">Avionics</text><text x="440" y="785" text-anchor="end" font-size="21">Set as required</text>
+  <line x1="451" y1="93" x2="451" y2="803" stroke="#71869D" stroke-width="2" />
+  <rect x="452" y="58" width="438" height="35" fill="#233C50" />
+  <text x="476" y="83" font-size="21" font-weight="bold" fill="white">ENGINE SHUTDOWN</text>
+  <text x="460" y="121" font-size="21">Landing light</text><text x="880" y="121" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="149" font-size="21">Throttle</text><text x="880" y="149" text-anchor="end" font-size="21">Idle</text>
+  <text x="460" y="177" font-size="21">Avionics</text><text x="880" y="177" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="205" font-size="21">Navigation equipment</text><text x="880" y="205" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="233" font-size="21">Mission equipment</text><text x="880" y="233" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="261" font-size="21">Aux fuel valve</text><text x="880" y="261" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="289" font-size="21">All system switches</text><text x="880" y="289" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="317" font-size="21">Throttle</text><text x="880" y="317" text-anchor="end" font-size="21">CUTOFF (after 2 min)</text>
+  <text x="460" y="345" font-size="21">Generator switch</text><text x="880" y="345" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="373" font-size="21">Rotor brake</text><text x="880" y="373" text-anchor="end" font-size="21">Below 40% NR</text>
+  <text x="460" y="401" font-size="21">Lights</text><text x="880" y="401" text-anchor="end" font-size="21">OFF</text>
+  <text x="460" y="429" font-size="21">Battery switch</text><text x="880" y="429" text-anchor="end" font-size="21">OFF</text>
+  <rect x="462" y="474" width="426" height="329" fill="#142333" stroke="#FFD166" stroke-width="2" />
+  <rect x="462" y="474" width="426" height="35" fill="#233C50" />
+  <text x="482" y="499" font-size="21" font-weight="bold" fill="white">AVOID A HOT START</text>
+  <text x="478" y="537" font-size="20" font-weight="bold" fill="#FFD166">DO NOT OPEN THE THROTTLE</text>
+  <text x="478" y="563" font-size="20" font-weight="bold" fill="#FFD166">BEFORE CRANKING.</text>
+  <text x="478" y="597" font-size="19">Keep CUTOFF until N1 reaches 12%.</text>
+  <text x="478" y="623" font-size="19">Then select IDLE, not full open.</text>
+  <text x="478" y="657" font-size="19" font-weight="bold">Abnormal TOT rise / hung start:</text>
+  <text x="478" y="683" font-size="19">Throttle CUTOFF; motor to cool.</text>
+  <text x="478" y="709" font-size="19">Do not continue the fuel-on start.</text>
+  <text x="478" y="751" font-size="18">Cutoff does not reset engine damage.</text>
+  <text x="478" y="777" font-size="18">If damaged: repair or use a fresh slot.</text>
+  <rect x="10" y="841" width="880" height="35" fill="#233C50" />
+  <text x="30" y="866" font-size="21" font-weight="bold" fill="white">REMEMBER: AIRFLOW FIRST, THEN FUEL</text>
+  <text x="450" y="919" text-anchor="middle" font-size="26" font-weight="bold" fill="#FFD166">CUTOFF  &gt;  CRANK  &gt;  12% N1  &gt;  IDLE</text>
+  <text x="450" y="955" text-anchor="middle" font-size="20">A throttle axis can admit fuel: verify cutoff before pressing starter.</text>
+  <text x="450" y="989" text-anchor="middle" font-size="19">N1 = gas producer speed. NR = main rotor speed.</text>
+  <text x="450" y="1030" text-anchor="middle" font-size="18" fill="#6EE7FF">Hot / airborne spawns: weapon PWR / ARM / NORM ON; master SAFE.</text>
+  <text x="30" y="1090" font-size="22" font-weight="bold">Useful default key bindings</text>
+  <text x="30" y="1124" font-size="19">HOME: Starter - press and HOLD; release only at 58-60% N1</text>
+  <text x="30" y="1154" font-size="19">PAGE UP / PAGE DOWN: Throttle up / down    END: Idle-stop toggle</text>
+  <text x="30" y="1184" font-size="19">N: Night vision goggles    LALT+L: Flashlight</text>
+  <text x="30" y="1214" font-size="19">1: Pilot seat    2: Copilot seat</text>
+  <text x="30" y="1248" font-size="18">Custom bindings take precedence. Idle-stop toggle alone is not fuel cutoff:</text>
+  <text x="30" y="1274" font-size="18">release the stop, then move the twist grip fully back to CUTOFF.</text>
+  <text x="450" y="1326" text-anchor="middle" font-size="17">Simulator checklist - not for real-world operation.</text>
+</svg>

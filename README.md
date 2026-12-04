@@ -274,8 +274,14 @@ does not claim to possess missing original authoring files.
 
 - Enable **Modern MFDs and MFK Installed** in mission aircraft properties for the
   modern cockpit. Keep the supplied Lua/DLL/model set together.
-- Weapon power and arming default safe/off even on hot starts. Deliberately
-  configure the appropriate side and common power/arm gates.
+- [Modern MFD/MFK guide](Doc/ModernMFD.md): type in the shared bottom scratchpad,
+  then select a compatible field. CLR clears, DEL arms one-shot field clearing;
+  ENT does not submit. HSD facilities offer cycling type filters and scratchpad search.
+- Master arm starts **SAFE** on every start. Hot/airborne starts enable main
+  weapons-panel power and both sides' **PWR / ARM / NORM** switches; cold starts
+  leave them **OFF / OFF / CLEAR**. Deliberately select master ARM before firing.
+- The eight [default kneeboards](Doc/Kneeboard.md) provide a dark, high-contrast
+  checklist and implementation-specific ARGUS/Trimble control references.
 - **TEST ONLY** damage bindings are optional, unassigned and destructive. Normal
   flight does not require them. Restart after deliberately injecting a failure.
 - Some stores reference installed OH-58D/Gazelle resources, not redistributed

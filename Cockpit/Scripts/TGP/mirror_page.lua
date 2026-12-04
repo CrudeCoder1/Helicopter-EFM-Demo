@@ -42,6 +42,7 @@ dofile(LockOn_Options.common_script_path..'Fonts/fonts_cmn.lua')
 SetScale(METERS)
 local layout=dofile(LockOn_Options.script_path..'TGP/mirror_layout.lua')
 local w,h=layout.sw/2,layout.sh/2
+local footerShift=h*.24 -- Presentation-only: reserve the shared scratchpad strip.
 local k=layout.sw/.36
 local black=MakeMaterial(nil,{0,0,0,255})
 local frame=MakeMaterial(nil,{25,32,29,255})
@@ -97,24 +98,24 @@ text('TGP_fov','F%04.1f',-w*.54,h*.77,{'AH6LCAMERA_FOV_DEG'},{{'text_using_param
 text('TGP_az','AZ %+3.0f',0,h*.77,{'AH6LCAMERA_AZ_DEG'},{{'text_using_parameter',0,0}})
 text('TGP_el','EL %+3.0f',w*.54,h*.77,{'AH6LCAMERA_EL_DEG'},{{'text_using_parameter',0,0}})
 for i,label in ipairs({'MANUAL','GROUND LOCK','LOCK LIMIT','NO TERRAIN HIT','TERRAIN MASK'}) do
-    text('TGP_lock_'..i,label,0,-h*.625,{'AH6LCAMERA_LOCK_STATE'},{{'parameter_in_range',0,i-1.4,i-.6}})
+    text('TGP_lock_'..i,label,0,-h*.625+footerShift,{'AH6LCAMERA_LOCK_STATE'},{{'parameter_in_range',0,i-1.4,i-.6}})
 end
-text('TGP_range','EST %5.0f M',-w*.40,-h*.732,{'AH6LCAMERA_TERRAIN_M','AH6LCAMERA_RANGE_VALID'},
+text('TGP_range','EST %5.0f M',-w*.40,-h*.732+footerShift,{'AH6LCAMERA_TERRAIN_M','AH6LCAMERA_RANGE_VALID'},
     {{'parameter_in_range',1,.5,1.5},{'text_using_parameter',0,0}})
-text('TGP_no_range','EST ----- M',-w*.40,-h*.732,{'AH6LCAMERA_RANGE_VALID'},{{'parameter_in_range',0,-.5,.5}})
+text('TGP_no_range','EST ----- M',-w*.40,-h*.732+footerShift,{'AH6LCAMERA_RANGE_VALID'},{{'parameter_in_range',0,-.5,.5}})
 for i,state in ipairs({'OFF','ON','INHIB'}) do
-    text('TGP_laser_'..i,'%04.0f '..state,w*.52,-h*.732,{'AH6LCAMERA_LASER_CODE','AH6LCAMERA_LASER_STATE'},
+    text('TGP_laser_'..i,'%04.0f '..state,w*.52,-h*.732+footerShift,{'AH6LCAMERA_LASER_CODE','AH6LCAMERA_LASER_STATE'},
         {{'parameter_in_range',1,i-1.4,i-.6},{'parameter_in_range',0,1110.5,1788.5},{'text_using_parameter',0,0}})
-    text('TGP_laser_unknown_'..i,'---- '..state,w*.52,-h*.732,{'AH6LCAMERA_LASER_CODE','AH6LCAMERA_LASER_STATE'},
+    text('TGP_laser_unknown_'..i,'---- '..state,w*.52,-h*.732+footerShift,{'AH6LCAMERA_LASER_CODE','AH6LCAMERA_LASER_STATE'},
         {{'parameter_in_range',1,i-1.4,i-.6},{'parameter_in_range',0,-.5,1110.49}})
 end
 
 -- A bounded, clockwise heading tape in the existing footer. Full sensor frames
 -- and their aspect ratios above are unchanged; no compass is baked into video.
-local top,bottom=-h*.80,-h*.90
+local top,bottom=-h*.80+footerShift,-h*.90+footerShift
 local left,right=-w*.64,w*.64
 local spacing=w*.60/60
-local tape=CreateElement 'ceSimple';tape.name='TGP_compass_tape';tape.init_pos={0,0,0}
+local tape=CreateElement 'ceSimple';tape.name='TGP_compass_tape';tape.init_pos={0,footerShift,0}
 tape.element_params={'AH6LCAMERA_HEADING_DEG','AH6LCAMERA_HEADING_REF'}
 tape.controllers={{'parameter_in_range',1,2.5,3.5},{'move_left_right_using_parameter',0,-spacing}};add(tape)
 -- One full turn plus 90 degrees of overlap at each end is sufficient for the
@@ -151,9 +152,9 @@ end
 quad('TGP_heading_left',-w*.14,bottom+.0005,-w*.14+.00028,top-.0005,green)
 quad('TGP_heading_right',w*.14-.00028,bottom+.0005,w*.14,top-.0005,green)
 local heading_style={weight=.00024,scale=.90}
-text('TGP_heading_M','%03.0fM',0,-h*.850,
+text('TGP_heading_M','%03.0fM',0,-h*.850+footerShift,
      {'AH6LCAMERA_HEADING_READOUT','AH6LCAMERA_HEADING_REF'},
      {{'parameter_in_range',1,2.6,3.4},{'text_using_parameter',0,0}},heading_style)
-text('TGP_heading_invalid','---',0,-h*.850,{'AH6LCAMERA_HEADING_REF'},{{'parameter_in_range',0,-.5,.5}},heading_style)
+text('TGP_heading_invalid','---',0,-h*.850+footerShift,{'AH6LCAMERA_HEADING_REF'},{{'parameter_in_range',0,-.5,.5}},heading_style)
 
 dofile(LockOn_Options.script_path..'MFDL/presentation.lua').draw('PILOT',nil,true)

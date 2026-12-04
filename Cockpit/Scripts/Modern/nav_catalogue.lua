@@ -1,8 +1,15 @@
 -- Read-only facility catalogue; private snapshots enter the MFD database only
 -- through explicit STORE / INSERT / DIRECT actions. No radio tuning/reception.
-local M={MAX=4096,FILTERS={'ALL','AIRPORT','HELIPORT','VOR','DME','TACAN','NDB'}}
+local M={MAX=4096,SEARCH_MAX=256,FILTERS={'ALL','AIRPORT','HELIPORT','VOR','DME','TACAN','NDB'}}
 local kinds={A='AIRPORT',V='VOR',D='DME',T='TACAN',N='NDB'}
 local function finite(v)return type(v)=='number'and v==v and math.abs(v)<math.huge end
+local function normalized(text)return(text:upper():gsub('^%s+',''):gsub('%s+$',''):gsub('%s+',' '))end
+function M.searchQuery(text)
+    if type(text)~='string'or #text>M.SEARCH_MAX or text:find('[^\032-\126]')then
+        return nil,'SEARCH: SINGLE LINE / MAX '..M.SEARCH_MAX..' CHARACTERS'
+    end
+    return normalized(text)
+end
 function M.new(Data,T,getRelated)
     local facilities,status=Data.facilities(T,getRelated)
     local c={points={},filter=1,status=status,limited=false}
@@ -16,10 +23,12 @@ function M.new(Data,T,getRelated)
             or original.category=='HELIPORT')then kind='HELIPORT'end
         if kind then p.navKind=kind;c.points[#c.points+1]=p end
     end
-    function c:list(own,filter)
+    function c:list(own,filter,search)
         local rows={};local selected=M.FILTERS[filter or self.filter]or'ALL'
+        local query=M.searchQuery(search or'');if not query then return rows end
         for _,p in ipairs(self.points)do
-            if selected=='ALL'or p.navKind==selected then
+            local matches=query==''or normalized(p.name or''):find(query,1,true)or normalized(p.label or''):find(query,1,true)
+            if(selected=='ALL'or p.navKind==selected)and matches then
                 local distance=own and finite(own.x)and finite(own.z)and math.sqrt((p.x-own.x)^2+(p.z-own.z)^2)or nil
                 rows[#rows+1]={point=p,distance=distance}
             end

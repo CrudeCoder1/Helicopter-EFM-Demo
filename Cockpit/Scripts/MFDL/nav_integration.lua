@@ -46,10 +46,10 @@ return function(layout,Controller,state,ui,services,env)
         return false,'ACTION UNAVAILABLE'
     end
     controller=Controller.new(layout,{read=read,root=env.root,nav=env.nav,action=action,
-        heading=env.heading,home=env.home,
+         heading=env.heading,home=env.home,
+         input=env.input,
         cancel=function(side)
             if env.cancelHeading then env.cancelHeading(side)end
-            if env.systems then env.systems:cancel(side)end
         end,
         system=function(side,key)if env.systems then env.systems:button(side,key)end end,
         navLabel=function(side,key)return ui:frame(side)[key]end})

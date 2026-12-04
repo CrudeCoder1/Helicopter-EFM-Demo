@@ -94,13 +94,17 @@ function M.new(layout,services)
                 h.down[key]=true
                 local s=services.read(side)
                 if s.power and s.ready and s.dc and s.sensor and s.page=='TGP'and h.menu=='MAIN'then
+                    if services.input then services.input(side,key,s,h.menu)end
                     self:invoke(side,key,{service='MARK'})
                 end
                 return true
             end
         end
         for side,id in ipairs(layout.cancel_commands)do
-            if command==id then self:cancel(side);return true end
+            if command==id then
+                if services.input then services.input(side,'CANCEL',services.read(side),self.heads[side].menu)end
+                self:cancel(side);return true
+            end
         end
         local index=command-layout.semantic_base
         if not finite(index)or index%1~=0 or index<1 or index>#layout.controls*2 then return false end
@@ -124,6 +128,7 @@ function M.new(layout,services)
         h.down[key]=true
         local s=services.read(side)
         if not s.ready or not s.dc then return true end
+        if services.input then services.input(side,key,s,h.menu)end
         if key=='MODE'then
             local mode=clamp(h.mode+(value>0 and 1 or-1),0,2)
             if (mode>0)~=s.power then

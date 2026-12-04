@@ -15,7 +15,8 @@ local headingTime
 local Catalogue=dofile(base..'nav_catalogue.lua')
 local FacilityData=dofile(LockOn_Options.script_path..'ARGUS7000/core/NavigationData.lua')
 local state=Plan.attach(N.new())
-local ui=dofile(base..'nav_workflow.lua')(Entry,Coordinates).new(state)
+local scratch=dofile(base..'scratchpad.lua').new()
+local ui=dofile(base..'nav_workflow.lua')(Entry,Coordinates,ClipboardText).new(state,scratch)
 local hover=dofile(base..'hover.lua').new()
 local bezel=dofile(base..'bezel_commands.lua')
 local Fonts=dofile(LockOn_Options.script_path..'Modern/display_fonts.lua')
@@ -49,12 +50,11 @@ local own,spi,candidate={},nil,nil
 local catalogue
 local attempts,ticks,settled,seen=0,0,false,0
 local lastPower=false
+local keyIds={}
+for _,row in ipairs(dofile(base..'mfk_keys.lua'))do keyIds[row.id]=true end
 local systems=dofile(base..'systems.lua').new({get=get,set=set,
+    scratch=scratch,
     draw=function(argument)return call(get_cockpit_draw_argument_value,argument)end,
-    begin=function()
-        ui:cancelFocus(nil,'OTHER MFD HAS KEYBOARD')
-        local v=get('AH6LMFK_KEY_SEQ');if type(v)=='number'and v==v and v>=0 and v%1==0 and v<math.huge then seen=v end
-    end,
     laser=function(code)
         local ok=pcall(function()GetDevice(20):performClickableAction(3991,code)end)
         return ok
@@ -110,7 +110,7 @@ local function power()
 end
 local function availability()
     for i,name in ipairs(names)do
-        local available=power()and get('AH6LMFD_'..name..'_POWER')>.5
+        local available=power()and get('AH6LMFD_'..name..'_POWER')>.5 and get('AH6LMFD_'..name..'_UNFOLDED')==1
         if headPower[i]and not available then hover:clear(i)end
         headPower[i]=available
         ui:availability(i,available,get('AH6LMFD_'..name..'_PAGE'))
@@ -123,6 +123,7 @@ local function headingEnabled(side)
 end
 local function headingInput(source,side,key,pressed)
     availability()
+    if pressed then scratch:cancelDelete()end
     local delta=key=='HDG_UP'and 1 or-1
     if headingRepeat:input(source,side,delta,pressed,headingEnabled(side))then
         ui:flightButton(side,key,own)
@@ -132,44 +133,37 @@ local function currentSequence()
     local current=get('AH6LMFK_KEY_SEQ')
     return type(current)=='number'and current>=0 and current%1==0 and current<math.huge and current or nil
 end
+local function scratchEnabled()return power()and(headPower[1]or headPower[2])end
 local clipboard=Clipboard.consumer(get,set,'MFK',function()
-    local focus=systems.focus or ui.focus
-    if not clipboardEnabled or not focus or not power()or not settled or not headPower[focus.side]then return end
-    if get('AH6LMFD_'..names[focus.side]..'_UNFOLDED')~=1 then return end
-    if systems.focus then
-        if not systems.heads[focus.side].available then return end
-        return'MFK:'..focus.side..':SYS:'..focus.kind..':'..systems.clipboardRevision
-    end
-    if not ui.active[focus.side]then return end
-    return'MFK:'..focus.side..':'..ui.clipboardRevision
+    if clipboardEnabled and lastPower and scratchEnabled()then return'MFK:SP:'..scratch.revision end
 end,function(text)
-    if systems.focus then
-        local value,err=ClipboardText.clean(text)
-        if value then systems:paste(value)else
-            systems.clipboardRevision=systems.clipboardRevision+1
-            systems.heads[systems.focus.side].notice=err
-        end
-        return
-    end
-    local focus=ui.focus;if not focus then return end
-    local value,err=ClipboardText.field(focus.editor.field,text,focus.mode,Coordinates)
-    ui.clipboardRevision=ui.clipboardRevision+1
-    if value then focus.editor:paste(value)else focus.editor.error=err end
+    local value,err=ClipboardText.clean(text)
+    if value then scratch:paste(value)else scratch.error=err end
 end)
+local inputEnabled=false
 local function consume(enabled)
-    local current=currentSequence();if not current then return end
-    if not enabled or current<seen then seen=current;ui:cancelFocus(nil,'INPUT CANCELLED');systems:cancel();return end
+    local current=currentSequence()
+    if not current then scratch:invalidate('MFK SEQUENCE INVALID');return end
+    if not enabled or current<seen then
+        if current<seen or scratch:visible()or scratch.fault then scratch:invalidate('INPUT CANCELLED / RETYPE')
+        elseif inputEnabled then scratch:clear()end -- Invalidate paste token silently when already idle.
+        seen=current;inputEnabled=enabled;return
+    end
+    inputEnabled=true
     if current-seen>16 then
-        seen=current;ui:cancelFocus(nil,'MFK OVERFLOW / RETRY');systems:cancel();state.status='MFK OVERFLOW / RETRY';return
+        seen=current;scratch:invalidate('MFK OVERFLOW / RETYPE');return
     end
     while seen<current do
         local next=seen+1;local slot='AH6LMFK_Q'..((next-1)%16+1)..'_'
         if get(slot..'SEQ')~=next then
-            ui:cancelFocus(nil,'MFK INPUT LOST / RETRY');systems:cancel();state.status='MFK INPUT LOST / RETRY';seen=current;return
+            scratch:invalidate('MFK INPUT LOST / RETYPE');seen=current;return
         end
-        local key=get(slot..'KEY');if get(slot..'SEQ')~=next then return end
-        if type(key)=='string'and key:sub(1,4)=='KEY_'then key=key:sub(5)end
-        if systems.focus then systems:key(key)else ui:key(key)end;seen=next
+        local key=get(slot..'KEY');if get(slot..'SEQ')~=next then scratch:invalidate('MFK INPUT CHANGED / RETRY');seen=current;return end
+        if type(key)~='string'or key:sub(1,4)~='KEY_'or not keyIds[key:sub(5)]then
+            scratch:invalidate('MFK PACKET INVALID / RETYPE');seen=current;return
+        end
+        key=key:sub(5)
+        scratch:key(key);seen=next
     end
 end
 local function publishHead(i,name,v)
@@ -191,6 +185,14 @@ local function publishHead(i,name,v)
     if not settled then u.NOTICE='LOADING MISSION ROUTE'end
     for k,value in pairs(u)do set(p..k,value)end
     for k,value in pairs(Readability.frame(u))do set(p..k,value)end
+    local message=scratch.error -- Entry text/DEL are sufficient; usage belongs in the manual.
+    if message==''then
+        if systems.heads[i].available then message=systems.heads[i].notice or''
+        elseif ui.active[i]then message=u.ERROR~=''and u.ERROR or u.NOTICE end
+    end
+    message=message or'' -- No idle scratchpad/tutorial. Keep real NAV/system notices independent.
+    set('AH6LMFK_'..name..'_STATUS',Readability.wrap(message,44,1))
+    set('AH6LMFK_'..name..'_STATUS_VISIBLE',message~=''and 1 or 0)
     for n=1,N.POINTS do
         local point=f.points[n];local key=p..'W'..n..'_'
         set(key..'VISIBLE',point and 1 or 0);set(key..'X',point and point.x or 0);set(key..'Y',point and point.y or 0)
@@ -217,6 +219,10 @@ local function publishHead(i,name,v)
 end
 local function publish()
     systems:update(call(get_model_time))
+    set('AH6LMFK_SCRATCH',scratch:display());set('AH6LMFK_DELETE',scratch.delete and 1 or 0)
+    -- The keypad producer owns AVAILABLE (bus power); NAV owns this UI gate.
+    set('AH6LMFK_SCRATCH_AVAILABLE',lastPower and scratchEnabled()and 1 or 0)
+    set('AH6LMFK_SCRATCH_ACTIVE',scratch:visible()and 1 or 0)
     -- One coherent snapshot for BOTH views. Never infer SPI from STORE, DIRECT,
     -- a pending request or even a slave ACK without a fresh terrain-LOS report.
     spi=power()and Target.snapshot(get,call(get_model_time))or nil
@@ -230,12 +236,12 @@ local mfdl=dofile(LockOn_Options.script_path..'MFDL/nav_integration.lua')(
  dofile(LockOn_Options.script_path..'MFDL/layout.lua'),
  dofile(LockOn_Options.script_path..'MFDL/controller.lua'),state,ui,services,{
    get=get,set=set,settled=function()return settled end,wrap=Readability.wrap,systems=systems,
-   home=function(side,page)
-    if(ui.focus and ui.focus.side==side)or(systems.focus and systems.focus.side==side)then
-     seen=currentSequence()or seen
-    end
-    ui:home(side,page)
-   end,
+    home=function(side,page)ui:home(side,page)end,
+    input=function(side,key,view,menu)
+        local field=view.page=='HSD'and ui.heads[side].page=='FORM'and key:match('^L[1-4]$')
+            or view.page=='FLT'and(menu=='FUEL'and(key=='L1'or key=='L2')or menu=='LSR'and key=='L1')
+        if not field then scratch:cancelDelete()end
+    end,
   heading=function(side,key,pressed)headingInput('MFDL:'..side..':'..key,side,key,pressed)end,
   cancelHeading=function(side)headingRepeat:cancel(side)end,
  root=function(command,value)GetDevice(20):performClickableAction(command,value)end,
@@ -253,6 +259,10 @@ local mfdl=dofile(LockOn_Options.script_path..'MFDL/nav_integration.lua')(
   end
  end})
 function SetCommand(command,value)
+    -- Drain already committed MFK/clipboard input BEFORE a destination click.
+    -- Page/field selection no longer discards characters queued in this frame.
+    availability();consume(lastPower and scratchEnabled())
+    if clipboardEnabled then clipboard:update()end
     if mfdl:receive(command,value)then publish();return end
     local control=bezel[command]
     if control and(control.key=='L2'or control.key=='L3')then
@@ -269,13 +279,11 @@ function SetCommand(command,value)
     availability()
     if not power()then return end
     if not settled then ui.heads[control.side].notice='WAIT FOR ROUTE IMPORT';publish();return end
-    -- Never move old queued characters into a newly selected head/field.
-    seen=currentSequence()or seen
     local side,key=control.side,control.key
     if ui.flt[side]and ui.heads[side].hover and(key=='L3'or key=='L4')then
+        scratch:cancelDelete()
         if key=='L3'then hover:mark(side,own)else hover:clear(side)end
     else ui:button(side,key,convert,describe,services)end
-    if ui.focus then systems:cancel(nil,'OTHER MFD HAS KEYBOARD')end
     publish()
 end
 local dev=GetSelf()
@@ -292,7 +300,7 @@ function update()
     mfdl:update()
     local powered=power()
     if lastPower and not powered then hover:clear(1);hover:clear(2)end
-    consume(powered and lastPower and((settled and(ui.active[1]or ui.active[2]))or systems.focus~=nil))
+    consume(powered and lastPower and scratchEnabled())
     if clipboardEnabled then clipboard:update()end
     lastPower=powered;own=powered and sample()or{}
     local now=call(get_model_time)

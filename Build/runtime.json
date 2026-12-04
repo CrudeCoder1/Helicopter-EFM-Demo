@@ -89,6 +89,7 @@
     "Cockpit/Scripts/Modern/navigation.lua",
     "Cockpit/Scripts/Modern/palette.lua",
     "Cockpit/Scripts/Modern/readability.lua",
+    "Cockpit/Scripts/Modern/scratchpad.lua",
     "Cockpit/Scripts/Modern/systems.lua",
     "Cockpit/Scripts/Modern/systems_page.lua",
     "Cockpit/Scripts/Modern/target_data.lua",

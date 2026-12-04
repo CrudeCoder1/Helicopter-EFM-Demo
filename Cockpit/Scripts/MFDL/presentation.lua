@@ -59,7 +59,7 @@ function M.draw(side,parent,onlyTGP)
     local root=CreateElement'ceSimple';root.name=p..'SOFTKEY_ROOT';root.parent_element=parent;root.collimated=false
     root.element_params={mfd..'POWER',mfd..'UNFOLDED'}
     root.controllers={{'parameter_in_range',0,.5,1.5},{'parameter_in_range',1,.5,1.5}};Add(root)
-    local function text(name,param,x,y,align,owner,material)
+    local function text(name,param,x,y,align,owner,material,size)
         -- Yellow TGP notices get the same two coincident passes as sensor text.
         -- White/gray menus and non-TGP information remain single-pass.
         local offsets=onlyTGP and material==yellow and{{0,0},{0,0}}or{{0,0}}
@@ -67,7 +67,7 @@ function M.draw(side,parent,onlyTGP)
             local e={};e.name=p..name..(i==1 and''or('_ink'..i))
             e.parent_element=owner or root.name;e.collimated=false
             e.material=material or font;e.formats={'%s'};e.init_pos={x+offset[1],y+offset[2],0};e.alignment=align or'CenterCenter'
-            e.stringdefs={.0064,.0032,0,0}
+            e.stringdefs={size or .0064,(size or .0064)*.5,0,0}
             e.element_params={param};e.controllers={{'text_using_parameter',0,0}}
             e.h_clip_relation=h_clip_relations.COMPARE;e.level=8;e.additive_alpha=false;e.use_mipfilter=false
             M.intensity(e,side,(name=='ALERT'or not onlyTGP)and'DATA'or nil);Fonts.add(e,material or font)
@@ -126,6 +126,26 @@ function M.draw(side,parent,onlyTGP)
         bg.vertices={{-.002,-.041},{-.002,.037},{.068,.037},{.068,-.041}};bg.indices={0,1,2,0,2,3}
         bg.material=black;bg.h_clip_relation=h_clip_relations.COMPARE;bg.level=8;bg.additive_alpha=false;Add(bg)
         for i=1,8 do text('TARGET_ROW'..i,p..'TARGET_ROW'..i,.001,.031-(i-1)*.009,'LeftCenter',list.name)end
+    end
+    if not onlyTGP then
+        -- Entry belongs on FLT/HSD only. Do not emit it into native TGP pages;
+        -- also gate PAGE here for the common UI's NO TGP fallback presentation.
+        local entry=CreateElement'ceSimple';entry.name=p..'ENTRY_ROOT';entry.parent_element=root.name;entry.collimated=false
+        entry.element_params={mfd..'PAGE'};entry.controllers={{'parameter_in_range',0,.5,2.5}};Add(entry)
+        local pad=CreateElement'ceSimple';pad.name=p..'SCRATCH_ROOT';pad.parent_element=entry.name;pad.collimated=false
+        pad.element_params={'AH6LMFK_SCRATCH_AVAILABLE','AH6LMFK_SCRATCH_ACTIVE'}
+        pad.controllers={{'parameter_in_range',0,.5,1.5},{'parameter_in_range',1,.5,1.5}};Add(pad)
+        local padBG=CreateElement'ceMeshPoly';padBG.name=p..'SCRATCH_BG';padBG.parent_element=pad.name;padBG.collimated=false
+        padBG.vertices={{-.096,-.066},{-.096,-.054},{.096,-.054},{.096,-.066}};padBG.indices={0,1,2,0,2,3}
+        padBG.material=MakeMaterial(nil,{0,0,0,255});padBG.h_clip_relation=h_clip_relations.COMPARE;padBG.level=8;padBG.additive_alpha=false;Add(padBG)
+        text('SCRATCH_VALUE','AH6LMFK_SCRATCH',0,-.0625,'CenterCenter',pad.name,font,.0058)
+        -- Real validation/system notices remain readable after the pad clears.
+        local status=CreateElement'ceSimple';status.name=p..'SCRATCH_STATUS_ROOT';status.parent_element=entry.name;status.collimated=false
+        status.element_params={'AH6LMFK_'..side..'_STATUS_VISIBLE'};status.controllers={{'parameter_in_range',0,.5,1.5}};Add(status)
+        local statusBG=CreateElement'ceMeshPoly';statusBG.name=p..'SCRATCH_STATUS_BG';statusBG.parent_element=status.name;statusBG.collimated=false
+        statusBG.vertices={{-.096,-.0592},{-.096,-.054},{.096,-.054},{.096,-.0592}};statusBG.indices={0,1,2,0,2,3}
+        statusBG.material=MakeMaterial(nil,{0,0,0,255});statusBG.h_clip_relation=h_clip_relations.COMPARE;statusBG.level=8;statusBG.additive_alpha=false;Add(statusBG)
+        text('SCRATCH_STATUS','AH6LMFK_'..side..'_STATUS',0,-.0566,'CenterCenter',status.name,yellow,.0044)
     end
     -- Common powered/unfolded root, deliberately NOT gated by PAGE or MENU.
     -- Shared source and simulation-time phase keep both crew displays in sync.

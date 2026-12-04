@@ -90,9 +90,9 @@ return function(prefix,parent)
         {0,1,1,2,2,3,3,4},'white',.00075)
     local invalid=D.root('POS_INVALID',hsd,{p..'VALID'},{{'parameter_in_range',0,-.1,.1}})
     D.text('POS_FAIL',invalid,'POSITION\nUNAVAILABLE',nil,0,0,.0090,'yellow','CenterCenter')
-    D.text('TIME',hsd,nil,p..'TIME',-.061,-.052,.0058,'white')
-    D.text('XTK',hsd,nil,p..'XTK',.095,-.052,.0058,'cyan','RightCenter')
-    D.text('GS',hsd,nil,p..'GS',0,-.052,.0058,'white','CenterCenter')
+    D.text('TIME',hsd,nil,p..'TIME',-.061,-.049,.0058,'white')
+    D.text('XTK',hsd,nil,p..'XTK',.095,-.049,.0058,'cyan','RightCenter')
+    D.text('GS',hsd,nil,p..'GS',0,-.049,.0058,'white','CenterCenter')
     D.text('RANGE',hsd,nil,p..'RANGE',-.061,.045,L.SMALL,'white')
     D.text('UP',hsd,nil,p..'ORIENTATION_DISPLAY',.061,.045,L.SMALL,'cyan','RightCenter')
     local setup=page('SETUP',1)
@@ -100,7 +100,7 @@ return function(prefix,parent)
         {'L2  WAYPOINT LIST','Browse / DIRECT / edit / delete'},
         {'L3  STORE TGP POINT','Fresh terrain LOS / no laser'},
         {'L4  FLIGHT PLAN','Insert / remove / order / activate'},
-        {'L5  TERRAIN FACILITIES','Airports / heliports / navaids'}})do
+        {'L5  TERRAIN FACILITIES','Filter airports / heliports / navaids'}})do
         local y=.050-(i-1)*.021
         D.line('SETUP_RULE'..i,setup,{{-.059,y-.015},{.059,y-.015}},{0,1},'dim',.00035)
         D.text('SETUP_ACTION'..i,setup,item[1],nil,0,y,.0070,'menu','CenterCenter')
@@ -129,7 +129,9 @@ return function(prefix,parent)
                 {0,1,1,2,2,3,3,4},'magenta',.00035)
             D.text(spec[1]..'_ROW'..i,owner,nil,p..'ROW'..i,-.059,y,L.BODY,'white')
         end
-        D.text(spec[1]..'_HELP',owner,spec[1]=='FPL'and'/G GAP / R4 JOINS LEG'or'BROWSE ONLY / NAV UNCHANGED',nil,0,-.052,.0054,'menu','CenterCenter')
+        local help=spec[1]=='FPL'and'/G GAP / R4 JOINS LEG'or'BROWSE ONLY / NAV UNCHANGED'
+        local parameter;if spec[1]=='FAC'then help=nil;parameter=p..'FACILITY_NAME'end
+        D.text(spec[1]..'_HELP',owner,help,parameter,0,-.050,.0054,'menu','CenterCenter')
     end
     local form=page('FORM',3)
     for i=1,4 do
@@ -139,8 +141,7 @@ return function(prefix,parent)
             {0,1,1,2,2,3,3,4},'dim',.00028)
         D.text('FIELD'..i,form,nil,p..'FIELD'..i..'_DISPLAY',-.054,y,(i==1 or i==4)and L.VALUE or .0078,'white')
     end
-    local noEntry=D.root('FORM_NO_ENTRY',form,{p..'ENTRY_ACTIVE'},{{'parameter_in_range',0,-.1,.1}})
-    D.text('FORM_HELP',noEntry,'RTN ACCEPTS FIELD\nR5 STORES WAYPOINT',nil,0,-.032,.0065,'menu','CenterCenter')
+    D.text('FORM_HELP',form,'TYPE / SELECT FIELD\nR5 STORES WAYPOINT',nil,0,-.032,.0065,'menu','CenterCenter')
     local confirm=page('CONFIRM',4)
     D.text('CONFIRM_TEXT',confirm,nil,p..'CONFIRM_DISPLAY',0,.020,.0095,'yellow','CenterCenter')
     D.text('CONFIRM_HELP',confirm,'L5 CANCEL / R5 CONFIRM',nil,0,-.015,.0070,'menu','CenterCenter')
@@ -152,13 +153,5 @@ return function(prefix,parent)
         D.text('INIT_VALUE'..i,init,nil,p..item[2],.066,y,.0085,'white','RightCenter')
         D.line('INIT_RULE'..i,init,{{-.070,y-.010},{.070,y-.010}},{0,1},'dim',.00035)
     end
-    -- Shared MFK scratchpad only appears on the head which owns the field.
-    local entry=D.root('ENTRY',base,{p..'ENTRY_ACTIVE'},{{'parameter_in_range',0,.5,1.5}})
-    D.rect('ENTRY_BG',entry,-.065,-.053,.065,-.020,'black')
-    D.line('ENTRY_RULE',entry,{{-.064,-.0525},{.064,-.0525}},{0,1},'cyan',.0004)
-    D.text('ENTRY_PROMPT',entry,nil,p..'PROMPT_DISPLAY',0,-.027,.0058,'menu','CenterCenter')
-    D.text('ENTRY_VALUE',entry,nil,p..'ENTRY_DISPLAY',-.061,-.044,.0072,'white')
-    D.text('MESSAGE',base,nil,p..'MESSAGE',0,-.062,.0058,'yellow','CenterCenter')
-    local other=D.root('OTHER_ENTRY',base,{p..'BUSY'},{{'parameter_in_range',0,.5,1.5}})
-    D.text('OTHER_ENTRY_TEXT',other,'OTHER MFD HAS MFK',nil,0,-.044,.0065,'white','CenterCenter')
+    -- Scratchpad and per-head messages are drawn by the common all-page footer.
 end

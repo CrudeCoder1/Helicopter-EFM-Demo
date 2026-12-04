@@ -28,7 +28,7 @@ return function(prefix,parent)
     for i,key in ipairs({'MAIN','AFT','TOTAL','FLOW','ENDUR','TO_RESERVE','RESERVE'})do
         text('FUEL_'..key,fuel,nil,'AH6LSYS_'..key,.013,.037-(i-1)*.012,.0060)
     end
-    text('FUEL_BASIS',fuel,nil,'AH6LSYS_FUEL_BASIS',0,-.052,.0048,'cyan')
+    text('FUEL_BASIS',fuel,nil,'AH6LSYS_FUEL_BASIS',0,-.049,.0048,'cyan')
     local wpn=panel('WPN',4,'WEAPONS')
     text('WPN_COMMON',wpn,nil,'AH6LSYS_WPN_COMMON',0,.040,.0048)
     text('WPN_SELECT',wpn,nil,'AH6LSYS_WPN_SELECT',0,.031,.0056)
@@ -55,12 +55,5 @@ return function(prefix,parent)
     text('LSR_STATE',lsr,nil,'AH6LSYS_LASER_STATE',0,.007,.0058)
     -- DISPLAY's existing controls/values are drawn by the common presentation.
     panel('DISPLAY',6,'DISPLAY')
-    text('LSR_NOTICE',lsr,nil,p..'NOTICE',0,-.054,.0054,'yellow')
-    local edit=gate('EDIT',base,p..'EDIT',.5,1.5)
-    D.rect('EDIT_BG',edit,-.067,-.050,.067,.043,'black',8,h_clip_relations.REWRITE_LEVEL)
-    text('EDIT_TITLE',edit,nil,p..'EDIT_TITLE',0,.032,.0074)
-    D.line('EDIT_BOX',edit,{{-.059,.015},{.059,.015},{.059,-.009},{-.059,-.009}},
-        {0,1,1,2,2,3,3,0},'white',.0008)
-    text('ENTRY',edit,nil,p..'ENTRY',0,.003,.0080,'yellow')
-    text('NOTICE',edit,nil,p..'NOTICE',0,-.025,.0052,'yellow')
+    -- Field entry/messages use the common scratchpad footer; no modal editor.
 end

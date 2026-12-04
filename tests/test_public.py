@@ -4,6 +4,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import struct
 import sys
 import tempfile
 from types import SimpleNamespace
@@ -30,7 +31,7 @@ class PublicChecks(unittest.TestCase):
 
     def test_runtime_manifest_is_complete_and_contains_no_build_artifacts(self):
         names = json.loads((ROOT/'Build/runtime.json').read_text())['files']
-        self.assertEqual(len(names), 411)
+        self.assertEqual(len(names), 412)
         self.assertEqual(len(set(n.casefold() for n in names)), len(names))
         self.assertIn('LICENSE', names)
         self.assertIn('README.md', names)
@@ -65,6 +66,42 @@ class PublicChecks(unittest.TestCase):
         math = (ROOT/'Source/FlightModel/FlightModel/Profiles/FullPackageMath.h').read_text()
         for flag in ('FULL_FINITE 1', 'FULL_ENDPLATES 1', 'FULL_MR 1', 'FULL_TR_FIN 1', 'FULL_STRIPS 6'):
             self.assertIn('#define '+flag, math)
+
+    def test_multiplayer_includes_signed_rotor_visual_arguments(self):
+        aircraft = (ROOT/'AH-6L.lua').read_text(encoding='utf-8')
+        block = re.search(r'net_animation\s*=\s*\{(.*?)\}', aircraft, re.S).group(1)
+        block = re.sub(r'--[^\n]*', '', block)
+        arguments = [int(n) for n in re.findall(r'\b\d+\b', block)]
+        self.assertEqual(len(arguments), len(set(arguments)))
+        for argument in (36, 280, 281, 282, 283, 284, 285, 286):
+            self.assertIn(argument, arguments)
+
+    def test_first_kneeboard_keeps_start_order_and_original_runtime_path(self):
+        page = (ROOT/'Cockpit/Scripts/KNEEBOARD/pages/1.lua').read_text()
+        self.assertIn('AH6L_kneeboardPage1.dds', page)
+        svg = ET.parse(ROOT/'Assets/Source/Kneeboard/Checklist.svg').getroot()
+        self.assertEqual((svg.attrib['width'], svg.attrib['height']), ('900', '1352'))
+        text = ' '.join(svg.itertext())
+        for instruction in ('CUTOFF', 'PRESS AND HOLD', 'WAIT FOR 12%', 'THEN TO IDLE',
+                            'RELEASE AT 58-60% N1', 'BEFORE CRANKING.', 'Cutoff does not reset engine damage.'):
+            self.assertIn(instruction, text)
+
+    def test_first_kneeboard_dds_has_complete_lossless_mip_chain(self):
+        data = (ROOT/'Cockpit/Textures/Avionics/AH6L_kneeboardPage1.dds').read_bytes()
+        self.assertEqual(data[:4], b'DDS ')
+        self.assertEqual(struct.unpack_from('<I', data, 4)[0], 124)
+        height, width = struct.unpack_from('<II', data, 12)
+        self.assertEqual((width, height), (900, 1352))
+        self.assertEqual(data[84:88], b'\0'*4)  # Uncompressed, 32 bits per pixel.
+        self.assertEqual(struct.unpack_from('<I', data, 88)[0], 32)
+        sizes = []
+        while True:
+            sizes.append(width*height*4)
+            if (width, height) == (1, 1):
+                break
+            width, height = max(1, width//2), max(1, height//2)
+        self.assertEqual(struct.unpack_from('<I', data, 28)[0], len(sizes))
+        self.assertEqual(len(data), 128+sum(sizes))
 
     def test_authored_text_has_no_personal_home_paths(self):
         private = re.compile(r'(?i)[a-z]:[\\/]users[\\/](?!<|%)[^\\/\s"\']+|/home/[a-z0-9_][^/\s"\']*')

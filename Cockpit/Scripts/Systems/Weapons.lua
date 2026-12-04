@@ -95,16 +95,25 @@ function post_initialize()
 	stingerSeeker:initialize()
 	dev:performClickableAction(device_commands.AMSbuttonBrght,1)
     dev:performClickableAction(device_commands.RippleSw,0)
-	-- All starts are OFF/SAFE/CLEAR, including hot and airborne starts.
+	local birth = LockOn_Options.init_conditions.birth_place
+	local ready = (birth == "GROUND_HOT" or birth == "AIR_HOT") and 1 or 0
+	-- Initialize logic and animation; clickable callbacks at spawn are not required.
+	local function initializeSwitch(command, value)
+		SetCommand(command, value)
+		dev:performClickableAction(command, value)
+	end
+	-- Master remains SAFE on every start, before enabling any hot-start gates.
+	triggerOn = false
+	initializeSwitch(device_commands.MasterArm,0)
+	-- Hot/airborne: common power + both sides ready; cold: OFF/SAFE/CLEAR.
 	-- Side PWR feeds both paths; ARM is rockets/missiles, NORM is guns only.
-	dev:performClickableAction(device_commands.LftGunArm,0)
-	dev:performClickableAction(device_commands.RhtGunArm,0)
-	dev:performClickableAction(device_commands.LftGunMode,0)
-	dev:performClickableAction(device_commands.RhtGunMode,0)
-	dev:performClickableAction(device_commands.AMSPwrSw,0)
-	dev:performClickableAction(device_commands.MasterArm,0)
-	dev:performClickableAction(device_commands.LftGunPwr,0)
-	dev:performClickableAction(device_commands.RhtGunPwr,0)
+	initializeSwitch(device_commands.LftGunArm,ready)
+	initializeSwitch(device_commands.RhtGunArm,ready)
+	initializeSwitch(device_commands.LftGunMode,ready)
+	initializeSwitch(device_commands.RhtGunMode,ready)
+	initializeSwitch(device_commands.AMSPwrSw,ready)
+	initializeSwitch(device_commands.LftGunPwr,ready)
+	initializeSwitch(device_commands.RhtGunPwr,ready)
     publishStores()
 end
 

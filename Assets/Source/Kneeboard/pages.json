@@ -1,0 +1,165 @@
+{
+  "schema": 1,
+  "reference_font_sha256": {
+    "regular": "edfbd22a3d088fc2f5d7c79b8c9c732df6dc878a60f0a80be0f92a3c7a634404",
+    "bold": "4d59199834e7439c67ea4949407639961060b21b173833f566eb60ac6fd8f5af"
+  },
+  "theme": {
+    "background": "#0B1118",
+    "surface": "#142333",
+    "header": "#233C50",
+    "text": "#FFFFFF",
+    "muted": "#D5E1EE",
+    "accent": "#6EE7FF",
+    "warning": "#FFD166",
+    "rule": "#71869D"
+  },
+  "pages": [
+    {
+      "number": 1,
+      "source": "Checklist.svg",
+      "output": "AH6L_kneeboardPage1.dds"
+    },
+    {
+      "number": 2,
+      "group": "ARGUS QUICK REFERENCE",
+      "index": "1 / 4",
+      "title": "FLY THE ROUTE",
+      "subtitle": "Power up, identify the active point, then navigate",
+      "output": "AH6L_ARGUS_01_Fly_the_Route.png",
+      "sources": ["Cockpit/Scripts/ARGUS7000/core/ArgusNavigation.lua", "Cockpit/Scripts/ARGUS7000/device/ARGUS7000_Device.lua", "Cockpit/Scripts/TNL3100/device/TNL3100_Device.lua"],
+      "sections": [
+        {"id": "starting_route", "title": "ONE SHARED ACTIVE GPS ROUTE", "style": "callout", "body": ["The Mission Editor route imports at cockpit initialization. Trimble can replace it with a confirmed direct-to or stored plan. Unsaved drafts are not flown."]},
+        {"id": "power", "title": "1  POWER UP", "body": ["Provide DC power and switch the inverter ON. Turn the Trimble TNL3100 PWR knob ON; check ARGUS brightness. GPS position/map needs Trimble power."]},
+        {"id": "target", "title": "2  CHECK THE TARGET", "body": ["Defaults: GPS source, ENR view and AUTO sequencing. A route with 2+ points starts at waypoint 2; a one-point route starts at point 1."]},
+        {"id": "views", "title": "3  SELECT A VIEW", "rows": [
+          ["DEP", "Aircraft centered; heading-up, with track fallback."],
+          ["ENR", "Aircraft low on screen; heading-up, with track fallback."],
+          ["ARR", "Active target / selected field centered; magnetic north-up."],
+          ["PLAN", "Overview of the committed GPS route; not a stored draft."]
+        ]},
+        {"id": "manual_waypoint", "title": "CHANGE THE ACTIVE WAYPOINT", "style": "callout", "body": ["Hold AUX 3s for DCS NAV MENU. DEP = previous; ENR = next. AUX returns to the map. Close ARGUS menu/INFO so AUTO can resume. Buttons and zoom: next card."]}
+      ]
+    },
+    {
+      "number": 3,
+      "group": "ARGUS QUICK REFERENCE",
+      "index": "2 / 4",
+      "title": "BUTTON CHEAT SHEET",
+      "subtitle": "The same buttons have different jobs inside the menu",
+      "output": "AH6L_ARGUS_02_Button_Cheat_Sheet.png",
+      "sources": ["Cockpit/Scripts/ARGUS7000/core/ArgusNavigation.lua"],
+      "sections": [
+        {"id": "menu", "title": "OPEN MENU / USE A CHORD", "style": "callout", "body": ["Hold AUX for 3s, or tap AUX three times with less than 1s between taps. For a chord: hold AUX, briefly press/release the other button, then release AUX."]},
+        {"id": "menu_controls", "title": "INSIDE DCS NAV MENU", "rows": [
+          ["DEP / ENR", "Previous / next GPS waypoint."],
+          ["ARR tap", "Toggle GPS / TACAN main guidance."],
+          ["ARR hold 1s", "ARR alone: toggle AUTO / MAN sequencing."],
+          ["AUX + DEP", "Toggle ETA / ETE."],
+          ["AUX + ARR", "Toggle NEXT / ROUTE time scope."],
+          ["AUX + ENR", "Toggle the radio pointer (TACAN or ADF)."],
+          ["AUX tap", "Return to the map."]
+        ]},
+        {"id": "zoom", "title": "ON THE MAP: VIEW / RANGE", "body": ["A different DEP / ENR / ARR button selects that view. In the active view: DEP/ENR tap zooms OUT, hold zooms IN; ARR tap zooms IN, hold zooms OUT. Repeat starts after 0.5s."]},
+        {"id": "special_ranges", "title": "PLAN / AUTO RANGE", "body": ["DEP tap beyond 40 NM enters PLAN. ENR tap beyond 240 NM or ARR tap below 2 NM selects AUTO range. AUTO range changes zoom, not waypoint sequencing."]}
+      ]
+    },
+    {
+      "number": 4,
+      "group": "ARGUS QUICK REFERENCE",
+      "index": "3 / 4",
+      "title": "TIME & AUTO WAYPOINTS",
+      "subtitle": "Time display and sequencing are separate settings",
+      "output": "AH6L_ARGUS_03_Time_and_Auto_Waypoints.png",
+      "sources": ["Cockpit/Scripts/ARGUS7000/core/NavigationPresentation.lua", "Cockpit/Scripts/ARGUS7000/core/ArgusNavigation.lua", "Cockpit/Scripts/ARGUS7000/device/ARGUS7000_Device.lua"],
+      "sections": [
+        {"id": "time_options", "title": "TIME OPTIONS - MENU CHORDS ON CARD 2", "rows": [
+          ["ETA", "Arrival on the mission clock; ETA+1 means next day."],
+          ["ETE", "Estimated time remaining, not a clock time."],
+          ["NEXT", "To the active GPS point, or received TACAN when selected."],
+          ["ROUTE", "Own position to active GPS point, then all remaining legs."]
+        ]},
+        {"id": "gps_end", "title": "GPS END ALWAYS MEANS GPS ROUTE", "style": "callout", "body": ["ROUTE timing stays GPS-based even with TACAN main guidance. It does not change main bearing/range. ADF supplies neither distance nor ETA."]},
+        {"id": "sequence", "title": "AUTO IS ON BY DEFAULT", "body": ["In the ARGUS menu, hold ARR alone for 1s to toggle AUTO / MAN; then exit the menu. An approaching pass may advance one point. The final waypoint never wraps."]},
+        {"id": "capture", "title": "CAPTURE / PAUSE CONDITIONS", "body": ["Capture radius: 5s of travel, normally 50-300 m, reduced on short legs. Sequencing pauses in ARGUS menu/INFO, with TACAN main guidance, invalid/stale GPS/track, or below about 5 kt.", "Route gaps or very short legs require manual selection. Manual changes get a 5s grace period. Trimble browsing alone does NOT pause AUTO."]},
+        {"id": "time_limits", "title": "ESTIMATES, NOT A SPEED PLAN", "style": "warning", "body": ["Time uses distance / current groundspeed, not forecast leg speeds or radio closing-speed TTG. Dashes mean insufficient speed/data. TACAN distance remains slant range."]}
+      ]
+    },
+    {
+      "number": 5,
+      "group": "ARGUS QUICK REFERENCE",
+      "index": "4 / 4",
+      "title": "FACILITIES & RADIOS",
+      "subtitle": "Inspect facilities without replacing the active route",
+      "output": "AH6L_ARGUS_04_Facilities_and_TACAN.png",
+      "sources": ["Cockpit/Scripts/ARGUS7000/core/ArgusNavigation.lua", "Cockpit/Scripts/ARGUS7000/device/ARGUS7000_Device.lua", "Cockpit/Scripts/Radios/ADFSource.lua", "Cockpit/Scripts/Radios/ADFReceiver.lua", "Cockpit/Scripts/Systems/TACAN.lua"],
+      "sections": [
+        {"id": "facility", "title": "OUTSIDE THE MENU", "rows": [
+          ["AUX + DEP", "Cycle visible facilities; zoom out if none are visible. A blank selection between groups is normal."],
+          ["AUX + ENR", "Open / cycle three INFO pages. Keep the chord brief; holding it 1s closes INFO."],
+          ["INFO page 3", "Runway PLAN VIEW: tap ARR to center that field. AUX exits INFO; DEP/ENR leave field-centered ARR."]
+        ]},
+        {"id": "tacan", "title": "TACAN MAIN GUIDANCE", "body": ["Tune channel and power/volume on the TACAN panel. In ARGUS menu, ARR tap selects GPS / TACAN; AUX returns. Facility selection never tunes a radio."]},
+        {"id": "adf", "title": "ADF: ARC-182 DF OR ARC-210 ADF", "style": "callout", "body": ["Tune frequency/modulation on the radio; select ARC-182 DF or ARC-210 ADF. If both are selected: ICS on ARC-210 chooses it; any other ICS selection chooses ARC-182. No signal-based source switching."]},
+        {"id": "pointer", "title": "THE RADIO POINTER IS INDEPENDENT", "body": ["Leave both DF/ADF modes for a TACAN pointer. Menu AUX+ENR toggles either overlay. DF without reception has no pointer and no TACAN fallback. With Trimble OFF, received bearing can use the radio-only card."]},
+        {"id": "limits", "title": "LIMITS", "style": "warning", "body": ["ADF is received V/UHF bearing only, not LF/MF NDB navigation. Native backend/reception required; no ADF range/time. EMER is not implemented. Field inspection does not retask GPS."]}
+      ]
+    },
+    {
+      "number": 6,
+      "group": "TRIMBLE QUICK REFERENCE",
+      "index": "1 / 3",
+      "title": "CONTROLS & DIRECT-TO",
+      "subtitle": "Select a point, preview it, then deliberately activate",
+      "output": "AH6L_TRIMBLE_01_Controls_and_Direct_To.png",
+      "sources": ["Cockpit/Scripts/TNL3100/core/TrimbleReceiver.lua", "Cockpit/Scripts/TNL3100/device/TNL3100_Device.lua"],
+      "sections": [
+        {"id": "profile", "title": "DCS-ADAPTED FAMILY PROFILE", "style": "callout", "body": ["Not authentic 3100 firmware. ARGUS and Trimble share one active GPS route. Browsing/editing does not replace that route; automatic sequencing can still advance its active point."]},
+        {"id": "controls", "title": "FRONT-PANEL CONTROLS", "rows": [
+          ["ENT", "Begin / accept an edit or displayed action."],
+          ["OUTER", "Browse pages; in an edit, move cursor/field."],
+          ["INNER", "Browse points; in an edit, change the value."],
+          ["NAV", "Cancel unfinished edits/drafts/previews; return to NAV."]
+        ]},
+        {"id": "browse", "title": "FIND A POINT", "body": ["WPT opens USER (mission snapshots, then saved users). INNER browses; selection is remembered. Repeated WPT cycles USER > ROUTE > APT > VOR > NDB. ENT on a normal point page opens ident search."]},
+        {"id": "nearest", "title": "NEAREST FACILITIES - NO RADIO TUNING", "body": ["APT lists nearest airports; press again for VOR-family facilities. INNER selects by distance. GPS position is required; browsing does not tune radios."]},
+        {"id": "direct", "title": "DIRECT-TO TAKES TWO DCT PRESSES", "style": "warning", "body": ["Outside FPL: DCT previews the selected/current point; DCT again replaces the active GPS route with FROM > target. NAV cancels. Turning a knob also cancels the preview."]},
+        {"id": "power", "title": "POWER / STATUS", "body": ["DC + inverter + Trimble PWR required. Cold: OFF; hot/airborne: ON. Knobs have no push. HOTAS unassigned by default. AUX = status; MSG = limits."]}
+      ]
+    },
+    {
+      "number": 7,
+      "group": "TRIMBLE QUICK REFERENCE",
+      "index": "2 / 3",
+      "title": "USER WAYPOINTS",
+      "subtitle": "Save present position or enter latitude / longitude",
+      "output": "AH6L_TRIMBLE_02_User_Waypoints.png",
+      "sources": ["Cockpit/Scripts/TNL3100/core/TrimbleReceiver.lua"],
+      "sections": [
+        {"id": "format", "title": "DEGREES + DECIMAL MINUTES", "style": "warning", "body": ["Use N41 30.00 / E044 15.00, NOT decimal degrees. Names: 1-5 letters A-Z / digits 0-9, no spaces. OUTER selects a field; INNER changes it."]},
+        {"id": "present", "title": "SAVE PRESENT POSITION", "body": ["CALC > ENT > edit suggested name > ENT > PRESENT POS > ENT. Suggested names start at U0001 (next unused). Position is sampled when you confirm the method."]},
+        {"id": "coordinate", "title": "CREATE A COORDINATE POINT", "body": ["WPT USER > INNER to ADD NEW > ENT. Enter name > ENT. INNER selects LAT / LON > ENT. OUTER steps hemisphere, degrees, minutes, hundredths: latitude first, then longitude. ENT saves BOTH; NAV cancels."]},
+        {"id": "edit", "title": "AMEND / ERASE", "body": ["Select a USER point. OUTER to ENT EDIT USER > ENT; accept name, method and coordinates with ENT. To erase: OUTER to ENT ERASE USER > ENT, then WPT confirms. NAV aborts."]},
+        {"id": "snapshots", "title": "COPIES, NOT LIVE LINKS", "style": "callout", "body": ["Imported mission points are USER snapshots. Long/duplicate mission IDs may appear as M0001, etc. Editing/erasing a USER point never changes an active or stored route. Published facilities are read-only."]},
+        {"id": "memory", "title": "SESSION MEMORY", "body": ["Saved users and stored plans survive unit power cycling, not a new mission. A new mission imports its mission points afresh. No disk persistence or real 3100 database is claimed."]}
+      ]
+    },
+    {
+      "number": 8,
+      "group": "TRIMBLE QUICK REFERENCE",
+      "index": "3 / 3",
+      "title": "FLIGHT PLANS",
+      "subtitle": "Draft > save to storage > preview > activate",
+      "output": "AH6L_TRIMBLE_03_Flight_Plans.png",
+      "sources": ["Cockpit/Scripts/TNL3100/core/TrimbleReceiver.lua"],
+      "sections": [
+        {"id": "draft", "title": "1  CREATE A DRAFT", "body": ["FPL opens ACTIVE. INNER or repeated FPL selects stored plans / ADD NEW PLAN. ENT on ADD NEW starts a draft. ACTIVE > ENT > ENT instead makes a stored-copy draft."]},
+        {"id": "build", "title": "2  BUILD / EDIT THE POINT LIST", "body": ["OUTER selects insertion position; INNER chooses INSERT / REPLACE / DELETE. ENT begins. When choosing a point: OUTER or WPT changes category, INNER selects, ENT accepts. DELETE: ENT then FPL confirms."]},
+        {"id": "save", "title": "3  SAVE - THIS DOES NOT ACTIVATE", "style": "callout", "body": ["Finish a pending point selection with ENT, then FPL saves the draft. NAV discards an unfinished draft. Active-route copies and stored drafts do not replace the flown route until activated."]},
+        {"id": "activate", "title": "4  ACTIVATE A STORED PLAN", "style": "warning", "body": ["Select the saved plan with INNER; choose the destination leg with OUTER. DCT previews; DCT again activates. NAV cancels. Multi-point plans start no earlier than point 2; choose a later reviewed leg if needed."]},
+        {"id": "actions", "title": "REVERSE / ERASE A STORED PLAN", "body": ["ENT opens actions at EDIT. FPL cycles EDIT / REVERSE / ERASE / REVIEW; ENT accepts. ERASE needs another FPL confirmation. NAV aborts. ACTIVE cannot be reversed or erased directly."]},
+        {"id": "limits", "title": "DCS PROFILE LIMITS", "body": ["100 USER points; 20 stored plans; 64 points per plan. These are implementation limits, not real 3100 specifications. No approaches, LORAN or RAIM."]}
+      ]
+    }
+  ]
+}

@@ -3,10 +3,45 @@
 An ordinary module build uses the selected runtime EDMs, textures and sounds
 already in this repository. It does not require Blender or the EDM exporter.
 
-`Source/` holds only the final added display, keyboard and turret models, their
-required inputs and the OFL-licensed B612 font sources. The original aircraft's
-inherited meshes/textures are retained as runtime assets where editable upstream
-source is unavailable. No missing source is fabricated or inferred from renders.
+`Source/` holds the final added display, keyboard and turret models, their
+required inputs, the OFL-licensed B612 fonts and editable kneeboard artwork/copy.
+The original aircraft's inherited meshes/textures are retained as runtime assets
+where editable upstream source is unavailable. No missing source is fabricated
+or inferred from renders.
+
+## Default kneeboards
+
+`Source/Kneeboard/Checklist.svg` is editable replacement artwork based on the
+inherited checklist, with explicit start order and hot-start warnings. It is not
+a recovered original authoring file. `Source/Kneeboard/pages.json` defines the
+shared dark/high-contrast palette and all eight page mappings, including editable
+ARGUS/Trimble instructions checked against their Lua implementation. See
+[page contents and navigation limits](../Doc/Kneeboard.md).
+
+The first page still loads `Cockpit/Textures/Avionics/AH6L_kneeboardPage1.dds`;
+the seven existing navigation PNG names and all eight page loaders are retained.
+White body copy, cyan headings and amber cautions meet at least 7:1 design-color
+contrast against the page, callout and header backgrounds. Color supplements
+explicit headings/warnings; it is not the only indication.
+
+Optional re-rendering needs Pillow and locally installed Arial regular/bold fonts
+(not redistributed); neither is required for an ordinary module build:
+
+```powershell
+py -3 -B Assets/Tools/render_kneeboard.py --output ../workdir/AH-6L/build/assets/kneeboards-01
+```
+
+Use `--font` / `--bold-font` if necessary. The renderer checks page bounds/text
+wrapping and contrast, then emits all eight runtime textures, a checklist PNG
+preview and a source/font/output hash receipt. Review and intentionally select
+the DDS and seven PNGs as runtime assets; no automatic source overwrite occurs.
+The first DDS retains a lossless RGBA mip chain. Outputs stay in a fresh external
+build directory; no deployment occurs. Simulator/VR readability remains a native
+visual check, not something offline rendering proves.
+
+`reference_font_sha256` pins the fonts used for the selected reference images,
+without redistributing them. Pixel-equivalence tests skip if optional Pillow or
+those exact fonts are unavailable; different fonts need fresh visual review.
 
 ## Re-export the added equipment
 

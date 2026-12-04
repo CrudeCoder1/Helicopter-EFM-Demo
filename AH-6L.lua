@@ -395,7 +395,11 @@ AH6L = {
 		
 	net_animation = {
 		115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127, 128, 129, -- separation visibility
-   --transmits draw arguments over multiplyer for others to see
+		-- Transmit the same signed visual arguments used by the local model.
+		36, -- stopped-blade droop
+		280, 281, 282, 283, 284, -- corrected per-blade coning polarity
+		285, 286, -- rigid disk pitch/roll parents
+		-- transmits draw arguments over multiplayer for others to see
 		9, --collective
 		11, -- stick roll
 		15, --stick pitch

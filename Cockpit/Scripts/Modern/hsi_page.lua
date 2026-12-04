@@ -10,7 +10,7 @@ return function(D,parent)
         local points={};for i,v in ipairs(vertices)do points[i]={v[1]*scale,v[2]*scale}end
         return D.line(name,owner,points,indices,color,width*scale)
     end
-    local compass=D.root('HSI',parent,nil,nil,{0,-.026,0})
+    local compass=D.root('HSI',parent,nil,nil,{0,-.022,0})
     D.circle('HSI_RIM',compass,.026*scale,'white',.0004*scale)
     local heading=D.root('HSI_HEADING_VALID',compass,{p..'HEADING_VALID'},{{'parameter_in_range',0,.5,1.5}})
     local rose=D.root('HSI_ROSE',heading,{p..'ROSE'},{{'rotate_using_parameter',0,1}})
@@ -23,9 +23,11 @@ return function(D,parent)
             D.text('HSI_CAPTION_'..degree,label,caption,nil,0,0,.0052*scale,'white','CenterCenter')
         end
     end
-    line('HSI_INDEX',compass,{{0,.0265},{-.0018,.029},{.0018,.029}},{0,1,1,2,2,0},'white',.0005)
+    -- Inset index/bug: the complete rotating bug must clear the scratchpad at
+    -- every heading, not only the default north-up drawing position.
+    line('HSI_INDEX',compass,{{0,.024},{-.0018,.026},{.0018,.026}},{0,1,1,2,2,0},'white',.0005)
     local bug=D.root('HSI_BUG',heading,{p..'BUG_VALID',p..'BUG_ANGLE'},{{'parameter_in_range',0,.5,1.5},{'rotate_using_parameter',1,1}})
-    line('HSI_BUG_MARK',bug,{{-.0027,.027},{-.0027,.029},{.0027,.029},{.0027,.027}},{0,1,1,2,2,3},'magenta',.0007)
+    line('HSI_BUG_MARK',bug,{{-.0027,.0235},{-.0027,.0255},{.0027,.0255},{.0027,.0235}},{0,1,1,2,2,3},'magenta',.0007)
     local pointer=D.root('HSI_COURSE',heading,{p..'NAV_VALID',p..'POINTER'},{{'parameter_in_range',0,.5,1.5},{'rotate_using_parameter',1,1}})
     line('HSI_POINTER',pointer,{{0,.009},{0,.023},{-.002,.019},{0,.023},{.002,.019},{0,-.009},{0,-.023}},
         {0,1,2,3,3,4,5,6},'yellow',.0009)
