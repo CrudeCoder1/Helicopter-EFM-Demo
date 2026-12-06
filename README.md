@@ -11,6 +11,8 @@ community, there are a lot little gems there outside, and each one that I could
 find contributed somehow in this project. Most for helping me understanding how
 complex projects like a DCS module are built.
 
+Official forums thread: https://forum.dcs.world/topic/394576-new-opensource-ah-6l-helicopter-mod/
+
 ## Download and install
 
 1. Download the module ZIP from the release page, **not** the source-code archive.
