@@ -7,7 +7,7 @@
 <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
 <Import Project="..\Build\Project.props" />
 <ItemDefinitionGroup><ClCompile><AdditionalIncludeDirectories>$(RepoRoot)Source;$(RepoRoot)Source\FlightModel;$(RepoRoot)Source\FlightModel\include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories></ClCompile><Link><SubSystem>Console</SubSystem></Link></ItemDefinitionGroup>
-<ItemGroup><ClCompile Include="math_tests.cpp" /><ClCompile Include="governor_tests.cpp" /><ClCompile Include="governor_engine_tests.cpp" /><ClCompile Include="abuse_tests.cpp" /></ItemGroup>
+<ItemGroup><ClCompile Include="math_tests.cpp" /><ClCompile Include="governor_tests.cpp" /><ClCompile Include="governor_engine_tests.cpp" /><ClCompile Include="abuse_tests.cpp" /><ClCompile Include="damage_state_tests.cpp" /><ClCompile Include="damage_integration_tests.cpp" /><ClCompile Include="impact_state_tests.cpp" /><ClCompile Include="ground_contact_observer_tests.cpp" /></ItemGroup>
 <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
 <Target Name="RunMathTests" AfterTargets="Build"><Exec Command="&quot;$(TargetPath)&quot;" /></Target>
 </Project>

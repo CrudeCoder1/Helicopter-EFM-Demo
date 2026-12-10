@@ -6,52 +6,23 @@
 #define AH6L_COMPONENT_DAMAGE_CANDIDATE 1
 #define AH6L_DAMAGE_CAUSES_CANDIDATE 1
 #define AH6L_SEPARATION_CANDIDATE 1
-#include "FlightModel/stdafx.h"
-#include <map>
-#include <string>
-#include <cstring>
+#include "mock_cockpit.h"
 #include <limits>
 #include <stdexcept>
 
-namespace {
-std::map<std::string, double> parameters;
-std::map<int, float> drawings;
-void* param(const char* name) { return &parameters[name]; }
-void number(void* handle, double value) { *static_cast<double*>(handle) = value; }
-bool readNumber(const void* handle, double& value, bool) { value = *static_cast<const double*>(handle); return true; }
-void text(void*, const char*) {}
-bool readText(const void*, char* buffer, unsigned size) { if (size) buffer[0]=0; return true; }
-int compare(void* a, void* b) { return a==b ? 0 : 1; }
-void dispatch(int, int, double) {}
-void setDraw(int arg, float value) { drawings[arg]=value; }
-float getDraw(int arg) { return drawings[arg]; }
-HMODULE mockModule(const char*) { return reinterpret_cast<HMODULE>(1); }
-FARPROC mockProc(HMODULE, const char* name) {
-#define MOCK(symbol, function) if (std::strcmp(name, symbol)==0) return reinterpret_cast<FARPROC>(&function)
-    MOCK("ed_cockpit_get_parameter_handle", param);
-    MOCK("ed_cockpit_update_parameter_with_number", number);
-    MOCK("ed_cockpit_parameter_value_to_number", readNumber);
-    MOCK("ed_cockpit_update_parameter_with_string", text);
-    MOCK("ed_cockpit_parameter_value_to_string", readText);
-    MOCK("ed_cockpit_compare_parameters", compare);
-    MOCK("ed_cockpit_dispatch_action_to_device", dispatch);
-    MOCK("ed_cockpit_set_draw_argument", setDraw);
-    MOCK("ed_cockpit_get_draw_argument", getDraw);
-    MOCK("ed_cockpit_set_external_draw_argument", setDraw);
-    MOCK("ed_cockpit_get_external_draw_argument", getDraw);
-#undef MOCK
-    throw std::runtime_error("Unexpected cockpit API in governor test");
-}
-}
-#define GetModuleHandleA mockModule
-#define GetProcAddress mockProc
+#define GetModuleHandleA MockCockpit::module
+#define GetProcAddress MockCockpit::proc
 #include "FlightModel/Systems/Engine.h"
 #undef GetModuleHandleA
 #undef GetProcAddress
-EFM_Globals G_Params;
+// G_Params is provided by the actual FM in damage_integration_tests.cpp.
+using MockCockpit::parameters;
 
 #undef near // Windows legacy memory-model macro; numerical helper below.
-static void check(bool ok) { if (!ok) throw std::runtime_error("Governor engine integration failed"); }
+static void checkAt(bool ok, int line) {
+    if (!ok) throw std::runtime_error("Governor/engine integration failed at line "+std::to_string(line));
+}
+#define check(ok) checkAt((ok), __LINE__)
 static bool near(double a, double b) { return std::abs(a-b)<1e-9; }
 
 void governorEngineTests() {
@@ -124,7 +95,9 @@ void governorEngineTests() {
 
 void damagePolicyIntegrationTests() {
     EFMData data;
-    data.setAtmosphere(0,288.15,340,1.225,101325);
+    // Cold sea-level fixture isolates N1 wear from increased shaft-load heat.
+    // A separate warm/high-load test below retains thermal consequences.
+    data.setAtmosphere(0,233.15,340,1.225,101325);
     FlightControls controls; controls.CollectiveInput=1;
     ElectricSystem electric; electric.initHot();
     AH6LDamage damage; damage.init();
@@ -165,4 +138,99 @@ void damagePolicyIntegrationTests() {
     damage.init(); damage.updateEngineAbuse(2,20,950,true,false);
     check(damage.engineAbuseState().thermalWear>0 && damage.componentState().powerScale()<1);
     std::cout << "PASS: actual-engine 10-minute maximum-N1 demand, independent rotor failure/repair/protection and retained other damage causes\n";
+}
+
+void engineCalibrationTests() {
+    using namespace EngineCalibration;
+    check(near(fuelFlow(64,0,101325,15),78));
+    check(near(fuelFlow(75,0,101325,15),105));
+    check(near(fuelFlow(100,59,101325,15),267.25));
+    check(fuelFlow(100,80,101325,15)>fuelFlow(100,63,101325,15));
+    check(fuelFlow(100,40,70000,15)<fuelFlow(100,40,101325,15));
+    check(fuelFlow(100,-1,101325,15)==0);
+    check(fuelFlow(100,10,std::numeric_limits<double>::infinity(),15)==0);
+    for (double dt:{.001,.006,.02,.1}) {
+        TorqueExposure exposure;
+        for(int i=0;i<static_cast<int>(29/dt);++i)exposure.update(dt,63);
+        check(!exposure.expired() && exposure.aboveThirtySecond==0);
+        for(int i=0;i<static_cast<int>(2/dt)+1;++i)exposure.update(dt,60);
+        check(exposure.expired());
+        exposure.update(dt,59);check(!exposure.expired());
+        for(int i=0;i<static_cast<int>(9/dt);++i)exposure.update(dt,80);
+        check(!exposure.expired());
+        for(int i=0;i<static_cast<int>(2/dt)+1;++i)exposure.update(dt,64);
+        check(exposure.expired());
+        exposure.update(dt,63);check(!exposure.expired() && exposure.aboveContinuous>10);
+        exposure.reset();check(exposure.aboveContinuous==0 && !exposure.expired());
+    }
+    EFMData data;data.setAtmosphere(0,288.15,340,1.225,101325);
+    FlightControls controls;controls.CollectiveInput=1;
+    ElectricSystem electric;electric.initHot();
+    AH6LDamage damage;damage.init();
+    TurboshaftEngine engine(data,controls,electric);engine.attachDamage(damage);engine.initHot();
+    for(int i=0;i<1000;++i){data.update(.01);engine.update(.01,true,90);}
+    check(near(engine.getN1PCT(),106));
+    check(engine.getTorquePSI()>63 && engine.getTorquePSI()<=80+1e-9);
+    check(near(engine.getFuelFlowLbHr(),fuelFlow(engine.getN1PCT(),engine.getTorquePSI(),101325,15)));
+    const double peak=engine.getTorquePSI();
+    // Engine loss stops combustion torque immediately, not rotating inertia.
+    engine.update(.01,false,90);
+    check(engine.getN1PCT()>100 && engine.getTorquePSI()==0 && engine.getEngTorque()==0 && engine.getFuelFlow()==0);
+    engine.initHot();engine.throttleInput=-1;engine.update(.01,true,100);
+    check(engine.getN1PCT()>70 && engine.getEngTorque()==0 && engine.getFuelFlow()==0);
+    engine.initHot();damage.init();
+    for(int i=0;i<36000;++i){data.update(.01);engine.update(.01,true,90);}
+    check(damage.engineAbuseState().thermalWear>0 && damage.engineAbuseState().speedWear==0);
+    check(damage.componentState().powerScale()<1);
+    damage.init();engine.initHot();data.setAtmosphere(3000,313.15,340,.9,70000);
+    for(int i=0;i<1000;++i){data.update(.01);engine.update(.01,true,90);}
+    check(engine.getTorquePSI()<peak && std::isfinite(engine.getTOT()));
+    std::cout << "PASS: provisional power/fuel schedule, torque bands, warm high-load thermal wear, atmospheric derate and zero unfuelled shaft power\n";
+}
+
+void oilPressureTests() {
+    using namespace EngineOilWarning;
+    check(minimumPsi(64)==50 && minimumPsi(78.99)==50 && minimumPsi(79)==90 && minimumPsi(94)==115);
+    check(near(minimumPsi(86.5),102.5));
+    for(double dt:{.001,.006,.01,.02,.1}) {
+        State state;
+        for(double t=0;t<3-1e-9;t+=dt)state.update(dt,90,110,true);
+        check(state.valid&&state.qualified&&!state.low);
+        for(double t=0;t<.3-1e-9;t+=dt)state.update(dt,90,20,true);
+        check(!state.low); // short excursion does not latch
+        for(double t=0;t<.3-1e-9;t+=dt)state.update(dt,90,20,true);
+        check(state.low);
+        state.update(dt,90,minimumPsi(90)-1,true);check(state.low);
+        state.update(dt,90,minimumPsi(90),true);check(!state.low);
+        state.update(dt,0,0,false);check(!state.qualified&&!state.low);
+        for(double t=0;t<1.5-1e-9;t+=dt)state.update(dt,64,0,true);
+        check(!state.qualified&&!state.low);
+        state.update(dt,64,std::numeric_limits<double>::quiet_NaN(),true);
+        check(!state.valid&&!state.low);
+        state.reset();check(state.valid&&!state.qualified&&!state.low);
+    }
+    EFMData data;data.setAtmosphere(0,288.15,340,1.225,101325);
+    FlightControls controls;controls.CollectiveInput=.4;
+    ElectricSystem electric;electric.initHot();
+    AH6LDamage damage;damage.init();TurboshaftEngine engine(data,controls,electric);
+    engine.attachDamage(damage);engine.initHot();
+    G_Params.cautionLight[CL_XmsnPress]=false;
+    for(int i=0;i<500;++i){data.update(.01);engine.update(.01,true,100);}
+    check(parameters["ENG_OIL_VALID"]==1&&parameters["ENG_OIL_QUALIFIED"]==1&&parameters["ENG_OIL_LOW"]==0);
+    check(near(parameters["ENG_OIL_PRESSURE_PSI"],engine.getOilPress_Pa()/Convert::PsiToPascal));
+    damage.plannedComponentFailure("engine_oil_leak");
+    bool warned=false;
+    for(int i=0;i<40000&&!damage.componentState().engineOut();++i) {
+        data.update(.01);engine.update(.01,true,100);
+        if(parameters["ENG_OIL_LOW"]==1&&!warned) {
+            warned=true;check(parameters["ENG_OIL_PRESSURE_PSI"]>15);
+            check(damage.componentState().oilFraction()>.25&&!damage.componentState().engineOut());
+        }
+        check(!G_Params.cautionLight[CL_XmsnPress]);
+    }
+    check(warned&&damage.componentState().engineOut());
+    data.update(.01);engine.update(.01,true,100);
+    check(parameters["ENG_OIL_QUALIFIED"]==0&&parameters["ENG_OIL_LOW"]==0);
+    engine.initCold();check(parameters["ENG_OIL_PRESSURE_PSI"]==0&&parameters["ENG_OIL_LOW"]==0);
+    std::cout << "PASS: engine-oil limits/qualification/debounce/recovery, actual leak warning before starvation and XMSN separation\n";
 }

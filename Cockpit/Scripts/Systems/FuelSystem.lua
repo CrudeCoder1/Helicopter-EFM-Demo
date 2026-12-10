@@ -2,7 +2,7 @@ dofile(LockOn_Options.script_path.."command_defs.lua")
 dofile(LockOn_Options.script_path.."devices.lua")
 
 local dev = GetSelf()
-local update_time_step = 0.25 --update will be called 10 times per second
+local update_time_step = 0.25 -- four updates per second
 make_default_activity(update_time_step)
 
 --local cockpitDev = GetDevice(0)
@@ -30,7 +30,7 @@ function post_initialize()
     if birth=="GROUND_HOT" or birth=="AIR_HOT" then 	 
 		dev:performClickableAction(device_commands.FuelPumpSw, 1)
     elseif birth=="GROUND_COLD" then
-		
+		dev:performClickableAction(device_commands.FuelPumpSw, 0)
     end
 	dev:performClickableAction(device_commands.FQIbrtKnob, 0.9)
 	dev:performClickableAction(device_commands.FQIdayNhtSw, 1)
@@ -38,13 +38,13 @@ end
 
 
 function SetCommand(command,value)
-    if command == device_commands.AuxHandle or command == device_commands.FuelShutoffSw then
+    if command == device_commands.AuxHandle or command == device_commands.FuelShutoffSw or command == device_commands.FuelPumpSw then
         -- AH6.cpp routes these commands by the device packed into the value.
         -- Plain -1/0/1 dispatches have device 0 and are silently ignored. Own
         -- forwarding here so mouse and keyboard/HOTAS use the same native path.
         if type(value) ~= 'number' or value ~= value or value < -1 or value > 1 then return end
         if command == device_commands.AuxHandle and value ~= -1 and value ~= 0 and value ~= 1 then return end
-        if command == device_commands.FuelShutoffSw and value ~= 0 and value ~= 1 then return end
+        if command ~= device_commands.AuxHandle and value ~= 0 and value ~= 1 then return end
         dispatch_action(nil, command, devices.FUEL_SYSTEM + (value + 2) / 8)
         return
     end

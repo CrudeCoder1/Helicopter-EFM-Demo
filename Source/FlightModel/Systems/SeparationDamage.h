@@ -50,12 +50,17 @@ public:
     void writeDrawArgs(float* args, std::size_t count) const
     {
         if (!args) return;
+        // Lua deliberately assigns no damage cell to 159: this dedicated whole-
+        // tail gate follows the complete boom latch, including explicit repair.
+        // Partial boom/fin/drive damage must never hide the entire tail package.
         if (count > 159) args[159] = tailLost() ? 1.f : 0.f;
-        if (count > 160) args[160] = lost_[63] ? 1.f : 0.f;
+        // DCS still owns partial/shared blade presentation. Assert complete
+        // losses only; do not clear unrelated host-provided blade damage.
+        if (count > 160 && lost_[63]) args[160] = 1.f;
         for (int cell = 64; cell <= 78; ++cell)
         {
             const int argument = 117 + ((cell-64)/3)*3 - (cell-64)%3;
-            if (count > static_cast<std::size_t>(argument)) args[argument] = lost_[cell] ? 1.f : 0.f;
+            if (count > static_cast<std::size_t>(argument) && lost_[cell]) args[argument] = 1.f;
         }
     }
 };

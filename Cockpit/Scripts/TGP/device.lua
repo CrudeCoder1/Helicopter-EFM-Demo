@@ -2,7 +2,11 @@
 local exterior=LockOn_Options.script_path..'../../TGPExteriorRuntimeAssets/'
 AH6LCAMERA_MOUNT=dofile(exterior..'geometry.lua').cameraMount(dofile(exterior..'placement.lua'))
 AH6LTGP_LOG_DIR=lfs.writedir()..'Logs/'
+-- Explicit opt-in for native TGP diagnostics. No deliberately invalid log paths.
+-- Effective with a matching native bundle; older DLLs ignore this flag.
+AH6LTGP_DIAGNOSTICS=false
 local range=dofile(LockOn_Options.script_path..'TGP/terrain_range.lua')
+local cast_range=range.new_tick_cache()
 local ok,terrain=pcall(require,'terrain')
 local heading=dofile(LockOn_Options.script_path..'TGP/heading.lua')
 local sensors
@@ -15,7 +19,8 @@ function AH6LCOMPASS_SAMPLE(x,z,fx,fz)
 end
 function AH6LTERRAIN_RANGE(x,y,z,dx,dy,dz)
     if not ok or type(terrain.GetHeight)~='function' then return -1 end
-    return range.cast(terrain.GetHeight,x,y,z,dx,dy,dz,20000)
+    local stamp=type(get_model_time)=='function' and get_model_time() or nil
+    return cast_range(stamp,terrain.GetHeight,x,y,z,dx,dy,dz,20000)
 end
 
 local inventory=dofile(LockOn_Options.script_path..'TGP/loadout.lua')

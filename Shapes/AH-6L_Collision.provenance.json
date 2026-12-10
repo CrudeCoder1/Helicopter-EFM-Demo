@@ -1,0 +1,23 @@
+{
+  "schema": 1,
+  "asset": "Shapes/AH-6L_Collision.edm",
+  "sha256": "5b4225c5721795a940aa4c331d60aba7c7733d09b09549acc191212d60f614f1",
+  "inherited_source_revision": "50af88f",
+  "inherited_source_sha256": "7832bea41fe37f6071fb4306770809389c0857fbb3f6c53ed0e35d6606781273",
+  "change": "Partition existing MAIN and ENGINE_R exterior triangles into normal-projected engine and main-tank zones, without moving the exterior surface.",
+  "projection": "lateral +/-Z and bottom +Y; ENGINE before FUEL_TANK_F",
+  "changed_shell_records": ["MAIN", "ENGINE_R", "ENGINE", "FUEL_TANK_F"],
+  "contact_line_records_unchanged": true,
+  "other_collision_records_graph_and_draw_gates_unchanged": true,
+  "transferred_area_m2": {
+    "MAIN_to_ENGINE": 0.3377724110702387,
+    "MAIN_to_FUEL_TANK_F": 1.5181615901397243,
+    "ENGINE_R_to_ENGINE": 0.4044334879752037
+  },
+  "limits": [
+    "Selected inherited-aircraft runtime asset; a complete editable aircraft Blender source is not supplied.",
+    "Anatomical zone approximation, not measured armor thickness, penetration or projectile resistance.",
+    "Five submicron-altitude MAIN partition triangles remain numerical-conditioning debt; they are not necessary for the reproduced belly-contact fire.",
+    "MAIN terrain-contact damage and post-skid-loss survivability remain unresolved."
+  ]
+}

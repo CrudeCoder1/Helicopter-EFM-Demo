@@ -14,7 +14,7 @@ M.controls = {
     control(3, 'inverterSwitch', 'EFM_HELPER', 19, 'Inverter', 'Electrical', 'binary', {efm=true}),
     control(4, 'MasterRadioSw', 'EFM_HELPER', 21, 'Master Radio', 'Electrical', 'binary', {efm=true}),
     control(5, 'AuxHandle', 'FUEL_SYSTEM', 152, 'Aux Fuel Valve', 'Fuel', 'selector',
-        {values={-1,0,1}, labels={'AFT','OFF','FWD'}}), -- Fuel device owns packed EFM forwarding.
+        {values={1,0,-1}, labels={'AFT','OFF','FWD'}}), -- Native arg152: +1 aft, -1 forward. Keep named binding IDs.
     control(6, 'FuelShutoffSw', 'FUEL_SYSTEM', 150, 'Fuel Shutoff Valve', 'Fuel', 'binary',
         {labels={'OPEN','CLOSED'}}),
     control(7, 'FQIbrtKnob', 'FUEL_SYSTEM', 31, 'Fuel Quantity Brightness', 'Fuel', 'knob'),
@@ -134,12 +134,12 @@ M.controls = {
     control(104, 'ARC210_load', 'RADIO_3', 112, 'ARC-210 Load', 'Radio ARC-210', 'hold'),
     control(105, 'P_N2GovTrim', 'EFM_HELPER', 158, 'Pilot N2 Governor', 'Systems', 'spring', {efm=true, combineHolds=true}),
     control(106, 'CP_N2GovTrim', 'EFM_HELPER', 164, 'Copilot N2 Governor', 'Systems', 'spring', {efm=true, combineHolds=true}),
+    control(107, 'FuelPumpSw', 'FUEL_SYSTEM', 12, 'Start Fuel Pump', 'Fuel', 'binary', {labels={'OFF','ON'}}),
 }
 
 -- Clickable animation alone is not an implemented system. Keep these visible
 -- in the audit, not in the binding list as falsely functional actions.
 M.excluded = {
-    FuelPumpSw='Start pump: animated, but no Lua/EFM consumer in this build.',
     ADIadjust='ADI adjustment: animated, but no instrument consumer in this build.',
     PitotHeatSw='Explicitly marked No function in clickabledata.lua.',
     AuxPowerSw='Explicitly marked No function in clickabledata.lua.',

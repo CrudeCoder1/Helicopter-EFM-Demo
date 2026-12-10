@@ -324,11 +324,13 @@ AH6L = {
 		["Line_STABIL_R"]	= {critical_damage = 2, args = {157}}, -- right skid line R
 		
 		-- Tail
-		["TAIL"]			= {critical_damage = 4, args = {159}, deps_cells = {"TAIL_RIGHT_SIDE","TAIL_LEFT_SIDE"}},
-		["TAIL_RIGHT_SIDE"]	= {critical_damage = 3, args = {159}, deps_cells = {"TAIL_TOP","TAIL_BOTTOM"}}, -- vertical tail
+		-- Arg159 hides the WHOLE tail in the current model. Only the EFM's
+		-- complete-boom-loss latch may write it, never partial boom/fin/drive hits.
+		["TAIL"]			= {critical_damage = 4, args = {}, deps_cells = {"TAIL_RIGHT_SIDE","TAIL_LEFT_SIDE"}},
+		["TAIL_RIGHT_SIDE"]	= {critical_damage = 3, args = {}, deps_cells = {"TAIL_TOP","TAIL_BOTTOM"}}, -- vertical tail
 		["TAIL_TOP"]		= {critical_damage = 3, args = {166}}, -- horizontal tail
 		["TAIL_BOTTOM"]		= {critical_damage = 1, args = {166}}, -- tail skid shell
-		["TAIL_LEFT_SIDE"]	= {critical_damage = 3, args = {159}, deps_cells = {"BLADE_6_OUT","BLADE_6_IN"}}, -- TR transmission
+		["TAIL_LEFT_SIDE"]	= {critical_damage = 3, args = {}, deps_cells = {"BLADE_6_OUT","BLADE_6_IN"}}, -- TR transmission
 		["BLADE_6_OUT"]		= {critical_damage = 1, args = {166}}, -- tail rotor blade 1
 		["BLADE_6_IN"]		= {critical_damage = 1, args = {166}}, -- tail rotor blade 2
 		
@@ -336,9 +338,10 @@ AH6L = {
 		
 	}),
 	
-	Failures = { -- not working yet
-		{ id = 'engfail',	label = _('ENGINE'),	enable = false, hh = 0, mm = 0, mmint = 1, prob = 100 },
-		{ id = 'rotor',		label = _('ROTOR'),		enable = false, hh = 0, mm = 0, mmint = 1, prob = 100 },
+	Failures = { -- IDs match the EFM dispatcher; native scheduling still requires testing.
+		{ id = 'engine_core_failure', label = _('Engine core failure'), enable = false, hh = 0, mm = 0, mmint = 1, prob = 100 },
+		{ id = 'engine_oil_leak', label = _('Engine oil leak'), enable = false, hh = 0, mm = 0, mmint = 1, prob = 100 },
+		{ id = 'main_drive_disconnect', label = _('Main drive disconnection'), enable = false, hh = 0, mm = 0, mmint = 1, prob = 100 },
 	},
 
 	-- to drop custom parts,  use 1000+damage cell#   ex: to drop elevator use [1000+51]="_elevator"

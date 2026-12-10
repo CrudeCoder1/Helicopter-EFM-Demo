@@ -78,6 +78,7 @@ void createHeli()
 #if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
 	Engine->attachDamage(*damageModel);
 	Fuel->attachDamage(*damageModel);
+	Electrics->attachDamage(*damageModel);
 #endif
 	Aero = new AH6LAero(*EFMdata, *damageModel, *flightControls);
 	Limits = new OperatingLimits;
@@ -113,4 +114,3 @@ void releaseHeli()
 
 //This will store a parameter that can be read in LUA. Useful for transferring data between the dll and lua code
 //void* TEST_mass = cockpitAPI.getParamHandle("TEST_mass");
-

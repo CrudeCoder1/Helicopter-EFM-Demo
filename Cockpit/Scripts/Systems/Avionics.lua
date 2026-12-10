@@ -308,16 +308,15 @@ function updateAttInd()
 end
 
 
--- Operating limit messages. The EFM (OperatingLimits.h) sets LIM_* parameters from the MD 530F Plus flight manual limits
--- (VNE placards, torque 48.9 / 59.6 psi, TOT 694 / 768 C, rotor rpm, N1 105%).
+-- EFM operating-allowance messages. Torque uses installation-specific exposure;
+-- the retained temperature and rotor warnings are separate, not damage lives.
 -- Set LIMIT_MESSAGES to false to turn the on-screen messages off.
 local LIMIT_MESSAGES = true
 local LIMIT_MESSAGE_REPEAT_S = 10
 local limitChecks = {
 	{ param = get_param_handle("LIM_VNE"),         text = "VNE EXCEEDED - reduce airspeed",            last = -1000 },
 	{ param = get_param_handle("LIM_TOT_MAX"),     text = "TOT OVER 768 C",                            last = -1000 },
-	{ param = get_param_handle("LIM_TORQUE_MAX"),  text = "TORQUE OVER 59.6 PSI",                      last = -1000 },
-	{ param = get_param_handle("LIM_TORQUE_5MIN"), text = "TORQUE OVER CONTINUOUS LIMIT FOR 5 MIN",   last = -1000 },
+	{ param = get_param_handle("LIM_TORQUE_MAX"),  text = "TORQUE LIMIT / EXPOSURE EXCEEDED",          last = -1000 },
 	{ param = get_param_handle("LIM_NR_LOW"),      text = "LOW ROTOR RPM",                             last = -1000 },
 	{ param = get_param_handle("LIM_NR_HIGH"),     text = "ROTOR RPM HIGH",                            last = -1000 },
 	{ param = get_param_handle("LIM_TOT_CONT"),    text = "TOT above 694 C continuous limit",          last = -1000 },

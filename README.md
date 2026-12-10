@@ -13,6 +13,10 @@ complex projects like a DCS module are built.
 
 Official forums thread: https://forum.dcs.world/topic/394576-new-opensource-ah-6l-helicopter-mod/
 
+**v0.2.0 beta:** DCS-update compatibility, damage, engine/fuel and TGP improvements.
+See the [release notes](Doc/ReleaseNotes-v0.2.0.md) for changes and known limitations;
+the release page identifies the available delivery and its actual tested scope.
+
 ## Download and install
 
 1. Download the module ZIP from the release page, **not** the source-code archive.
@@ -32,12 +36,16 @@ There were known issues on multiplayer servers with the following mods:
 
  - versions of A4 mod previous to 2.3 (latest release of A4 mod is fine)
  - OH-6-Weapon-Pack
- - AH-6-Weapon-Pack
+  - AH-6-Weapon-Pack
+
+Losing both skids can cause rapid fuselage damage and fire when the belly hits
+the ground, particularly at heavy weight. This remains unresolved in v0.2.0;
+the updated damage model is not a claim of realistic crash survivability.
 
 ## Features and specifications
 
-This is the consolidated specification of the current model for the first
-release. It describes implemented features, not separate development revisions
+This is the consolidated specification of the current beta model.
+It describes implemented features, not separate development revisions
 or a manufacturer-certified performance envelope.
 
 **Very early work in progress:** the damage model, sounds and modern MFD features
@@ -113,10 +121,13 @@ rotor blades, wake flow, tail aerodynamics and engine/drivetrain loads.
   See [governor controls and model limits](Doc/GovernorControl.md).
 - **Operating-limit and exceedance tracking:** weight/altitude/temperature-based
   VNE, torque exposure, N1, turbine temperature and power-on/off rotor-speed checks.
-  The model uses **48.9 psi continuous / 59.6 psi five-minute torque** ceilings
-  (continuous torque reduces when temperature-limited), **694°C continuous / 768°C
-  five-minute TOT** references and **105% continuous N1**. Indications and abuse
-  modelling are not automatic protection against exceeding limits.
+  The installation calibration uses **59 psi continuous / 63 psi for 30 seconds /
+  80 psi for 10 seconds** torque allowances (continuous availability also depends
+  on temperature), with retained **694°C continuous / 768°C five-minute TOT**
+  references and **105% continuous N1**. Short-duration torque is not continuous
+  or automatically damage-free. Power/consumption calibration is provisional;
+  indications and abuse modelling are not automatic protection against exceedance.
+  See [fuel and engine model scope](Doc/FuelAndEngine.md).
 - **Forces applied where they act**, preserving their roll, pitch and yaw moment
   arms, with explicit accounting to avoid double-counting shaft-torque reaction.
 - **Substepped aerodynamics and drivetrain integration**, normally using steps
@@ -134,7 +145,9 @@ blade-torsion/control-compliance research is not part of this model.
 - Rotor brake and rotor spin-down, with damage consequences for brake misuse.
 - Cyclic trim/reset simulation aids: instant capture on press or force-feedback
   centre capture on release, without centre-wait input blocking; optional pedal trim.
-- Electrical and fuel systems, caution indications and low-rotor/engine warnings.
+- Electrical and fuel systems, functional start-pump/feed controls, AFT auxiliary
+  transfer and mass-conserving burn/overflow/leakage, caution indications and
+  low-rotor/engine warnings.
 - **Damage model (very early WIP):** component and skid damage, engine failures
   and abuse effects, fuel/oil leaks, drivetrain disconnection and separation logic.
   Native collision/debris behavior remains subject to the limitations below.
@@ -197,9 +210,10 @@ blade-torsion/control-compliance research is not part of this model.
 - Final editable display, keypad and turret models, with optional Blender/EDM
   export tools; selected runtime meshes, textures and sounds included.
 
-**Compatibility and validation:** the current native bundle admits DCS
-**2.9.32.30490** only. See [DCS compatibility](Doc/DCSCompatibility.md) for supported
-versions and testing limits. This overview describes implemented
+**Compatibility and validation:** the current source candidate uses best-effort
+native API resolution across DCS updates, without an exact-version/hash lock.
+Older bundles keep their original behaviour. See [DCS compatibility](Doc/DCSCompatibility.md)
+for dependency and testing limits. This overview describes implemented
 features, not full-envelope, multiplayer, VR or hardware acceptance. New binary or
 model candidates need their own native testing; see
 [Operation and limits](#operation-and-limits).

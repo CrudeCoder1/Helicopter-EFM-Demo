@@ -1,10 +1,12 @@
 #pragma once
 #include "Systems/C30Performance.h"
+#include "Systems/EngineCalibration.h"
 
-// Operating limits and exceedance tracking, from the MD 530F Plus (Model 369FF) Rotorcraft Flight Manual CSP-FF-1
-// (Rolls-Royce 250-C30), section 2 limitations:
+// Installation torque allowances plus retained MD 530F Plus (Model 369FF)
+// Rotorcraft Flight Manual CSP-FF-1 section 2 VNE/temperature/rotor checks:
 //  - VNE placards (gross weight bands, pressure altitude, OAT), 152 kt maximum
-//  - torque: 48.9 psi continuous (lower at altitude/temperature where the 694 C TOT limit is reached first), 59.6 psi 5 minutes
+// Torque operating allowances use the AH-6L installation calibration separately
+// from the retained civilian VNE/rotor checks below. These are not damage lives.
 //  - TOT: 694 C continuous, 768 C 5 minutes
 //  - N1: 105% continuous, 106% for 10 seconds
 //  - rotor rpm: power on 473 to 477 rpm (99 to 100% N2), power off 410 to 508 rpm
@@ -14,8 +16,9 @@
 //   LIM_IAS_KT         indicated airspeed used for the check [kt]
 //   LIM_VNE            IAS above VNE
 //   LIM_TORQUE_CONT    torque above the continuous limit
-//   LIM_TORQUE_5MIN    torque above the continuous limit for more than 5 minutes (accumulated while above)
-//   LIM_TORQUE_MAX     torque above 59.6 psi
+//   LIM_TORQUE_5MIN    legacy channel: retired, always zero (not relabelled as 30 s)
+//   LIM_TORQUE_MAX     torque above maximum OR short-duration allowance expired
+//   LIM_TORQUE_30SEC / LIM_TORQUE_10SEC: independent elapsed-allowance flags
 //   LIM_TOT_CONT       TOT above 694 C
 //   LIM_TOT_MAX        TOT above 768 C
 //   LIM_NR_LOW         rotor rpm below the limit (power on: 473, power off: 410) while airborne
@@ -32,14 +35,14 @@ private:
     void* P_TORQUE_CONT = cockpitAPI.getParamHandle("LIM_TORQUE_CONT");
     void* P_TORQUE_5MIN = cockpitAPI.getParamHandle("LIM_TORQUE_5MIN");
     void* P_TORQUE_MAX = cockpitAPI.getParamHandle("LIM_TORQUE_MAX");
+    void* P_TORQUE_30SEC = cockpitAPI.getParamHandle("LIM_TORQUE_30SEC");
+    void* P_TORQUE_10SEC = cockpitAPI.getParamHandle("LIM_TORQUE_10SEC");
     void* P_TOT_CONT = cockpitAPI.getParamHandle("LIM_TOT_CONT");
     void* P_TOT_MAX = cockpitAPI.getParamHandle("LIM_TOT_MAX");
     void* P_NR_LOW = cockpitAPI.getParamHandle("LIM_NR_LOW");
     void* P_NR_HIGH = cockpitAPI.getParamHandle("LIM_NR_HIGH");
     void* P_N1_HIGH = cockpitAPI.getParamHandle("LIM_N1_HIGH");
 
-    constexpr static double TQ_MAX_PSI = 59.6;
-    constexpr static double TQ_5MIN_S = 300.0;
     constexpr static double TOT_CONT_C = 694.0;
     constexpr static double TOT_MAX_C = 768.0;
     constexpr static double N1_CONT_MAX_PCT = 105.0;
@@ -72,7 +75,7 @@ private:
     void* P_DBG_TRIM_PITCH = cockpitAPI.getParamHandle("DBG_TRIM_PITCH");
     void* P_DBG_TRIM_ROLL = cockpitAPI.getParamHandle("DBG_TRIM_ROLL");
 
-    double torqueTimeAbove_s = 0.0;
+    EngineCalibration::TorqueExposure torqueExposure;
 
 public:
     // never exceed airspeed [kt IAS] for the given conditions (MD 530F VNE placards)
@@ -83,7 +86,9 @@ public:
 
     void init()
     {
-        torqueTimeAbove_s = 0.0;
+        torqueExposure.reset();
+        for (void* p : {P_TORQUE_CONT, P_TORQUE_5MIN, P_TORQUE_MAX, P_TORQUE_30SEC, P_TORQUE_10SEC})
+            cockpitAPI.setParamNumber(p, 0.0);
     }
 
     // values for the debug readout (cheap: a handful of parameters per frame)
@@ -135,8 +140,7 @@ public:
         }
 
         bool aboveCont = torquePsi > torqueContLimitPsi;
-        if (aboveCont) { torqueTimeAbove_s += dt; }
-        else { torqueTimeAbove_s -= dt * 2.0; if (torqueTimeAbove_s < 0.0) torqueTimeAbove_s = 0.0; }
+        torqueExposure.update(dt,torquePsi);
 
         double rotorRpm = rotorOmega * 60.0 / (2.0 * M_PI);
         double nrPct = rotorOmega / (475.0 * 2.0 * M_PI / 60.0) * 100.0;
@@ -151,8 +155,10 @@ public:
         cockpitAPI.setParamNumber(P_IAS_KT, ias_kt);
         cockpitAPI.setParamNumber(P_VNE, (d.airPressure > 0.0 && ias_kt > vne_kt) ? 1.0 : 0.0);
         cockpitAPI.setParamNumber(P_TORQUE_CONT, aboveCont ? 1.0 : 0.0);
-        cockpitAPI.setParamNumber(P_TORQUE_5MIN, torqueTimeAbove_s > TQ_5MIN_S ? 1.0 : 0.0);
-        cockpitAPI.setParamNumber(P_TORQUE_MAX, torquePsi > TQ_MAX_PSI ? 1.0 : 0.0);
+        cockpitAPI.setParamNumber(P_TORQUE_5MIN, 0.0);
+        cockpitAPI.setParamNumber(P_TORQUE_MAX, torquePsi > EngineCalibration::MaximumPsi || torqueExposure.expired() ? 1.0 : 0.0);
+        cockpitAPI.setParamNumber(P_TORQUE_30SEC,torqueExposure.aboveContinuous>30.0?1.0:0.0);
+        cockpitAPI.setParamNumber(P_TORQUE_10SEC,torqueExposure.aboveThirtySecond>10.0?1.0:0.0);
         cockpitAPI.setParamNumber(P_TOT_CONT, totC > TOT_CONT_C ? 1.0 : 0.0);
         cockpitAPI.setParamNumber(P_TOT_MAX, totC > TOT_MAX_C ? 1.0 : 0.0);
         cockpitAPI.setParamNumber(P_NR_LOW, nrLow ? 1.0 : 0.0);

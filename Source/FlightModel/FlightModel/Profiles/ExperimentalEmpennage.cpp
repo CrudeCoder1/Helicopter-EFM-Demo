@@ -69,7 +69,7 @@ void AH6LAero::ExperimentalEmpennageModule()
 #endif
 }
 
-// Included ONLY by the isolated builder; never part of a normal project build.
+// Active coupled-tail backend. Removed surfaces must leave its circulation solve.
 void AH6LAero::fullPackageEmpennage()
 {
     using namespace FullPackage;
@@ -89,9 +89,7 @@ void AH6LAero::fullPackageEmpennage()
     static const Tail tail(surfaces,FULL_STRIPS,FULL_ENDPLATES!=0);
     const double tip=OmegaT*RMR*ft,rho=p_EFMdata->rho_SlgFt3*lbf/std::pow(ft,4);
     double trInduced=postTRInduced*ft;
-#if defined(AH6L_SEPARATION_CANDIDATE)
-    if(p_Damage->tailSeparated())trInduced=0;
-#endif
+    if(!p_Damage->tailDriveConnected()||p_Damage->tailRotorBladeIntegrity()==0)trInduced=0;
     std::vector<V> velocities;double grazing=0;
     for(const auto& panel:tail.panels){
         V relative=body+cross(rates,panel.center);
@@ -115,7 +113,7 @@ void AH6LAero::fullPackageEmpennage()
         const auto c=FlightModelProfiles::experimentalTailPolar(angle,horizontal,HTStallAoA,HTPostStallBlendAoA,
             [&](double a){return fn_CL_NACA0015.interpnf1(a);},[&](double a){return fn_CD_NACA0015.interpnf1(a);});
         return Polar{c.cl,c.cd};
-    },FULL_FINITE!=0);
+    },FULL_FINITE!=0,p_Damage->tailSurfaceIntegrity());
     cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("FULL_PACKAGE_SCHEMA"),1);
     cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("FULL_PACKAGE_VALID"),result.valid?1:0);
     cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("FULL_PACKAGE_RESIDUAL"),result.residual);

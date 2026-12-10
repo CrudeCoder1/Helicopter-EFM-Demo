@@ -420,6 +420,10 @@ private:
     MainRotorWake::StationSample wakeAtTR{};
     double Y2[NUM_BLADE_SEGMENTS] = { 0.0 };      //segment distance to center of lift, per unit radius(0-1)
     double DeltaY[NUM_BLADE_SEGMENTS] = { 0.0 };  //segment width in unit radius(0-1)
+    double segmentInner[NUM_BLADE_SEGMENTS]{}, segmentOuter[NUM_BLADE_SEGMENTS]{};
+    double bladeSectionIntegrity(int blade, int station) const {
+        return p_Damage->mainBladeSectionIntegrity(blade, segmentInner[station], segmentOuter[station], XI + XIPrime);
+    }
     double Psi[NUM_BLADES] = { 0.0 };             //rad, individual blade rotation
     double SinPsi[NUM_BLADES] = { 0.0 };              // sin of rotor position
     double CosPsi[NUM_BLADES] = { 0.0 };              // cos of rotor position
@@ -508,13 +512,8 @@ private:
     bool isClutchEngaged = true;
     double OmegaE = 0.0;//engine shaft speed (N2), [rad/sec]
     bool isRotorBrakeEngaged = false;
-    double brakeOverLimitTime = 0.0;// time the rotor brake has been applied above the rotor speed limit, [s]
-    double strapTime = 0.0;// time collective has been held up with the rotor brake applied and the rotor turning, [s]
-    double strapDamage = 0.0;// strap pack damage from collective held up while braking, 0..1
-    bool rotorWasTurning = false;// the rotor has been turning faster than a few rpm since it was last stopped
-    double lastBrakeInteg = 1.0;// blade 1 integrity as left by the brake damage code last frame (repair detection)
-    bool strapFailed = false;// a strap pack has let go and a blade is lost
-    double brakeDamage = 0.0;// accumulated rotor / strap pack damage from brake misuse, 0..1
+    // Brake/strap wear and exposure belong to AH6LDamage, not inferred repair
+    // detection on a blade cell. Physical brake input/torque remain here.
 // PROFILE_META_BEGIN
     FlightModelProfiles::WakeLoadingTransport experimentalWakeTransport;
     SharedWakeCurvature::Model sharedWakeCurvature;
@@ -539,5 +538,3 @@ private:
 // SHADOW_LAB_END
 
 };
-
-

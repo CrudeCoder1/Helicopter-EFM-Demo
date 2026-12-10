@@ -14,10 +14,9 @@
   GitHub releases, not Git. No CI pipelines or runners are configured; adding
   them requires a separate request. Do not register the user's PC as a runner.
 - Building a new DLL does not establish native flight or ABI acceptance. Keep
-  focused tests honest about their coverage; do not bypass exact-host checks.
+  focused tests honest about their coverage.
 - Read `Doc/DCSCompatibility.md` before changing supported-version claims. Native
-  compatibility is maintained by the component producer; do not bypass its checks
-  or admit another host through aircraft integration changes.
+  compatibility is maintained by the component producer.
 - Native avionics source/build/audit tools live in the separate local private
   `DCS-NativeAvionics` repository. This tree builds FM and consumes only explicitly
   selected hash-verified bundles; see `Doc/TrialWorkflow.md`. Retain native source

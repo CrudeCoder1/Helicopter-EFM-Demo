@@ -1,4 +1,7 @@
 #pragma once
+#if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+#include "Damage.h"
+#endif
 
 // Note: ammeter current is very basic. A good EFM would account for current draw of each electrical item
 // Note: Battery drain is only linear and not based on current draw.
@@ -56,10 +59,26 @@ private:
 
 	SLAB_Battery battery;
 	EDPARAM cockpitAPI;
+#if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+	const AH6LDamage* damage = nullptr;
+#endif
 
 public:
 	ElectricSystem() {}
 	~ElectricSystem() {}
+#if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+	void attachDamage(const AH6LDamage& value) { damage = &value; }
+#endif
+	bool batteryAvailable() const
+	{
+#if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+		// Full declared battery-zone failure only. No invented partial voltage,
+		// bus short, generator destruction, fire or projectile-energy threshold.
+		return !damage || damage->elementIntegrity[41] > 0.0;
+#else
+		return true;
+#endif
+	}
 
 	void* external_power = cockpitAPI.getParamHandle("EXTERNAL_POWER"); // to get ground power status from lua functions
 	void* DC_Bus_Voltage = cockpitAPI.getParamHandle("DC_Bus_Voltage");// for use in lua scripts
@@ -139,20 +158,22 @@ public:
 	{
 		bool extPwrOn = cockpitAPI.getParamNumber(external_power) == 1;
 		double generatorVoltage = generatorSwOn ? LinInterp(rpm, 0.55, 0.62, 0.0, 28.0) : 0.0;
+		const bool batteryConnected = batteryAvailable();
+		const double batteryVoltage = batteryConnected ? battery.getBatteryVoltage() : 0.0;
 
 		if (powerSelSw < 0 && extPwrOn)
 		{
 			DCbusVoltage = 28.0;
-			battery.chargeBattery(dt);
+			if (batteryConnected) battery.chargeBattery(dt);
 		}
 		else if (powerSelSw > 0)
 		{
-			DCbusVoltage = std::max(battery.getBatteryVoltage(), generatorVoltage);
-			if (generatorVoltage > battery.getBatteryVoltage())
+			DCbusVoltage = std::max(batteryVoltage, generatorVoltage);
+			if (batteryConnected && generatorVoltage > batteryVoltage)
 			{
 				battery.chargeBattery(dt);
 			}
-			else
+			else if (batteryConnected)
 			{
 				battery.dischargeBattery(dt);
 			}
@@ -204,6 +225,7 @@ public:
 		cockpitAPI.setParamNumber(AC_115_Bus_Voltage, ACbus115Voltage);
 		cockpitAPI.setParamNumber(AC_26_Bus_Voltage, ACbus26Voltage);
 		cockpitAPI.setParamNumber(Radio_Bus_Voltage, RadioVoltage);
+		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("AH6L_DMG_BATTERY_AVAILABLE"), batteryConnected ? 1.0 : 0.0);
 		cockpitAPI.setCockpitDrawArg(INT_DCAmpsNeedle, (float)(ammeter / 200.0));
 
 		G_Params.cautionLight[CL_GenOut] = generatorVoltage < battery.getBatteryVoltage();

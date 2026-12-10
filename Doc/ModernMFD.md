@@ -90,6 +90,46 @@ Filtering/browsing does not store points, activate a plan, tune radios or change
 guidance. Use the existing explicit **STORE WPT**, **DIRECT** or plan-insertion
 actions when wanted. Classification depends on the terrain catalogue metadata.
 
+## TGP ground-lock performance candidate
+
+The matching performance-update native bundle adds a5% centred analog-slew
+deadzone with rescaling; full-scale and keyboard slew remain available. Native
+TGP diagnostic files are disabled by default, independently of camera, heading,
+target and laser operation. Older native DLLs do not acquire this behaviour by
+updating Lua alone; use a matched, explicitly selected component bundle.
+
+Terrain ranging remains a terrain-only estimate, not building/tree/vehicle
+occlusion. Exact repeated queries may be reused within one simulation tick;
+ground-lock visibility is still rechecked as the aircraft moves. Native tracking,
+masking and frame-time acceptance remain pending for the update. No personal
+axis profiles or security settings are changed automatically.
+
+## Engine oil pressure
+
+The aircraft-wide alert line includes **ENG OIL PRESS** on both powered MFDs,
+including TGP, when qualified actual engine oil pressure is low. The ENG page
+reads published **PSI**, not the oil-needle animation. Missing/invalid oil data
+shows **OIL DATA** and an unavailable numeric pressure, not a false zero/healthy
+reading. Alerts continue to share the existing cycling line.
+
+The pressure minima follow **MD 530F Plus (369FF), CSP-FF-1, section 2-7**:
+50 PSI below 79% N1, 90 PSI at 79%, and 115 PSI at/above 94%. The simulation
+interpolates between 79% and 94%. It qualifies after two continuous seconds in
+the running state at/above 59% N1, asserts after 0.5 seconds below minimum minus
+2 PSI, and clears at the minimum. Stopping the engine or falling below that N1
+qualification resets the advisory. The interpolation, timing and hysteresis are
+**simulation policy**, not certified warning-switch characteristics. Starting
+checks still require observing the gauge; this advisory is not a start-abort
+detector or a prediction of oil quantity/leak onset.
+
+Reference: [CSP-FF-1, limitations 2-7 and indications 3-9/3-10](https://www.yumpu.com/en/document/view/47845923/md-530f-plus-flight-manual-this-is-a-md-helicopters).
+The real **XMSN OIL PRESS** lamp is for **transmission** oil, a different circuit.
+Its former connection to engine pressure below 15 PSI was incorrect and has been
+removed. It is **not** repurposed as an engine-oil lamp. There is no custom
+transmission-pressure sensor model in this candidate; the physical lamp remains
+available to the lamp test. The added MFD engine advisory is a simulation aid,
+not a claim of stock-aircraft annunciator equipment or transmission health.
+
 ## Validation boundary
 
 The automated tests exercise actual Lua workflows, keypad/clipboard transport

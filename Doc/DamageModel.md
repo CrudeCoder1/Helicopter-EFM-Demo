@@ -5,6 +5,11 @@ fictional module is not a maintenance-life simulation or an approved AH-6J fligh
 envelope. In particular, the overspeed thresholds below do **not** make flight
 at those RPM safe or permitted.
 
+For collision names, component-to-physics mapping, repair/protection behaviour,
+rotor-integrity reporting, planned-failure IDs and remaining battle-damage gaps,
+see [DamageComponents.md](DamageComponents.md). The current offline development
+changes do not establish simulator collision, debris or multiplayer acceptance.
+
 ## Engine N1 versus rotor Nr
 
 N1 is gas-producer speed; Nr is actual main-rotor speed. N2 can turn independently

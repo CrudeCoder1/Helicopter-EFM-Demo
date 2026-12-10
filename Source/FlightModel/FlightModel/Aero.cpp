@@ -64,6 +64,9 @@ void AH6LAero::Initialize()
 		YOUTB[s] = sqrt(pow(XI + Y2[s], 2) + (1.0 - pow(XI + XIPrime, 2)) / (2.0 * NUM_BLADE_SEGMENTS));
 		DeltaY[s] = YOUTB[s] - YINB[s];
 	}
+	for (int s = 0; s < NUM_BLADE_SEGMENTS; ++s) {
+		segmentInner[s] = YINB[s]; segmentOuter[s] = YOUTB[s];
+	}
 	//cy mean chord of segment 
 
 	TRSolidity = bNTR * cTR / (M_PI * RTR);
@@ -447,9 +450,10 @@ void AH6LAero::MainRotorModule()
 		double FRB = 0.0;//blade shear force radial, [lb]
 		for (int s = 0; s < NUM_BLADE_SEGMENTS; s++)
 		{
-			FPB += FP[b][s];
-			FTB += FT[b][s];
-			FRB += FR[b][s];
+			const double health = bladeSectionIntegrity(b, s);
+			FPB += FP[b][s] * health;
+			FTB += FT[b][s] * health;
+			FRB += FR[b][s] * health;
 		}
 
 
@@ -462,14 +466,14 @@ void AH6LAero::MainRotorModule()
 		MFA[b] = 0.0;
 		for (int s = 0; s < NUM_BLADE_SEGMENTS; s++)
 		{
-			MFA[b] += Y2[s] * FP[b][s];
+			MFA[b] += Y2[s] * FP[b][s] * bladeSectionIntegrity(b, s);
 		}
 		MFA[b] = MFA[b] * RMR;
 
 		MLA[b] = 0.0;
 		for (int s = 0; s < NUM_BLADE_SEGMENTS; s++)
 		{
-			MLA[b] += Y2[s] * FT[b][s];
+			MLA[b] += Y2[s] * FT[b][s] * bladeSectionIntegrity(b, s);
 		}
 		MLA[b] = MLA[b] * RMR;
 
@@ -511,14 +515,13 @@ void AH6LAero::MainRotorModule()
 
 		
 		// Total blade shear forces at hinge (shaft axis)
-		FXT[b] = FXA[b] + FXI;
-		FYT[b] = FYA[b] + FYI;
-		FZT[b] = (FZA[b] + FZI) * Kge;
-
-		double bladeHealth = p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];
-		FXT[b] *= bladeHealth;
-		FYT[b] *= bladeHealth;
-		FZT[b] *= bladeHealth;
+		// Retain the old lumped centre-health inertial-force approximation.
+		// Span-aware aerodynamic loads are already weighted above: never apply
+		// centre health again. Detached mass/rotor inertia remain separate work.
+		const double inertialHealth = p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];
+		FXT[b] = FXA[b] + FXI * inertialHealth;
+		FYT[b] = FYA[b] + FYI * inertialHealth;
+		FZT[b] = (FZA[b] + FZI * inertialHealth) * Kge;
 
 		// convert rotating shaft axis to rotor hub axis
 		double XB = -(FYT[b] * CosPsi[b] - FXT[b] * SinPsi[b]);
@@ -591,7 +594,7 @@ void AH6LAero::MainRotorModule()
 	double TA = 0.0;//aerodynamic thrust for downwash calc, [lb]
 	for (int b = 0; b < NUM_BLADES; b++)
 	{
-		TA += FZA[b] * p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];
+		TA += FZA[b];
 	}
 	TA = -TA;
 
@@ -676,7 +679,7 @@ void AH6LAero::MainRotorModule()
 	for (int b = 0; b < NUM_BLADES; b++)
 	{
 		//Q += (e* FXT[b] + MLD[b] * CosBeta[b]);//note: if lag DOF enabled
-		Q += (e * FXT[b] - MLA[b] * CosBeta[b])* p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];// if no lag DOF
+		Q += e * FXT[b] - MLA[b] * CosBeta[b];// section-weighted forces/moments, counted once
 	}
 	Q = -Q;
 	QMR = Q;
@@ -686,8 +689,7 @@ void AH6LAero::MainRotorModule()
 	double pureAeroLoad = 0.0;
 	for (int b = 0; b < NUM_BLADES; ++b)
 	{
-		pureAeroLoad -= (e * FXA[b] - MLA[b] * CosBeta[b])
-			* p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];
+		pureAeroLoad -= e * FXA[b] - MLA[b] * CosBeta[b];
 	}
 	cockpitAPI.setParamNumber(DBG_MR_PURE_AERO_TORQUE, pureAeroLoad);
 	cockpitAPI.setParamNumber(DBG_MR_NONAERO_TORQUE, QMR - pureAeroLoad);
@@ -851,6 +853,9 @@ void AH6LAero::FuselageModule()
 
 void AH6LAero::TailRotorModule()
 {
+	const double bladeHealth = p_Damage->tailRotorBladeIntegrity();
+	const bool driven = p_Damage->tailDriveConnected() && bladeHealth > 0;
+	if (!driven) TTR = DWTR = LambdaTR = QTRfiltered = postTRInduced = 0;
 #if defined(AH6L_SEPARATION_CANDIDATE)
 	const bool tailSeparated = p_Damage->tailSeparated();
 	if (tailSeparated) TTR = DWTR = LambdaTR = QTRfiltered = 0;
@@ -858,7 +863,7 @@ void AH6LAero::TailRotorModule()
 	double ThetaCTR = p_flightControl->pedalOutput * 16.0 + 9.0;//TR collective pitch, 14.0 + 4.0
 
 	// visual spin only: real TR speed (2838 rpm) aliases against the frame rate, so scale it down (still proportional to rpm)
-	double DeltaPsi = (OmegaTR / OmegaTR_T) * TRVisualOmegaMax * p_EFMdata->deltaTime;//TR visual advance angle, [rad]
+	double DeltaPsi = driven ? (OmegaTR / OmegaTR_T) * TRVisualOmegaMax * p_EFMdata->deltaTime : 0;// no independent TR coast-down model
 	PsiTR += DeltaPsi;//TR visual rotational position
 	if (PsiTR > M_PI)
 	{
@@ -903,9 +908,11 @@ void AH6LAero::TailRotorModule()
 	double t32 = pow(BTR, 3) / 3.0 + (BTR / 2.0) * MuTR2;//bailey coef
 	double t33 = pow(BTR, 4) / 4.0 + (pow(BTR, 2) / 4.0) * MuTR2;//bailey coef
 
-	double GTR = (aTR / 2.0) * TRSolidity;
+	// Blade-zone health changes effective solidity inside both load/induction
+	// solves, not merely final thrust. Drive loss has no powered TR contribution.
+	double GTR = (aTR / 2.0) * TRSolidity * (driven ? bladeHealth : 0);
 	double Klambda = KlambdaPrimeTR / p_EFMdata->deltaTime;//downwash filter constant
-	DWTR = ((Klambda - 1.0) / Klambda) * DWTR + (1.0 / Klambda) * (GTR * (MuZTR * t31 + ThetaTR * t32 + t33 * Theta1TR / 57.3) / (2.0 * sqrt(MuTR2 + pow(LambdaTR, 2)) + GTR * t31));// TR downwash
+	DWTR = driven ? ((Klambda - 1.0) / Klambda) * DWTR + (1.0 / Klambda) * (GTR * (MuZTR * t31 + ThetaTR * t32 + t33 * Theta1TR / 57.3) / (2.0 * sqrt(MuTR2 + pow(LambdaTR, 2)) + GTR * t31)) : 0;// TR downwash
 	LambdaTR = MuZTR - DWTR;
 
 	double CTHTR = 2.0 * DWTR * sqrt(MuTR2 + pow(LambdaTR, 2));//TR thrust coef
@@ -923,7 +930,7 @@ void AH6LAero::TailRotorModule()
 	double TRTipSpeed = OmegaTR_T * RTR;//[ft/s]
 	double TRDiskArea = M_PI * pow(RTR, 2);//[ft^2]
 	double PTRInduced = fabs(TTR * DWTR * TRTipSpeed);//[ft-lb/s]
-	double PTRProfile = (TRSolidity * CdoTR / 8.0) * p_EFMdata->rho_SlgFt3 * TRDiskArea * pow(TRTipSpeed * OmegaRatio, 3);//[ft-lb/s]
+	double PTRProfile = (TRSolidity * CdoTR / 8.0) * p_EFMdata->rho_SlgFt3 * TRDiskArea * pow(TRTipSpeed * OmegaRatio, 3) * bladeHealth;//[ft-lb/s]
 	#if R13_TAIL_POWER
     // Preserve accepted force/pedal calibration. Reconstruct gross DISK thrust
     // before blockage for an independent momentum-consistent power estimate.
@@ -942,7 +949,7 @@ void AH6LAero::TailRotorModule()
     // normalize ALL local velocities to actual tip speed, and put the empirical
     // gain inside the blade-load/momentum solve instead of after the force.
     bool postSupported=false;
-    if(OmegaRatio>=.2 && p_EFMdata->rho_SlgFt3>0) {
+    if(driven && OmegaRatio>=.2 && p_EFMdata->rho_SlgFt3>0) {
         const double tip=TRTipSpeed*OmegaRatio,mu=std::hypot(VXTR,VYTR)/tip,z=VZTR/tip;
         const double c31=BTR*BTR/2+mu*mu/4,c32=BTR*BTR*BTR/3+BTR*mu*mu/2;
         const double c33=std::pow(BTR,4)/4+BTR*BTR*mu*mu/4;
@@ -969,16 +976,17 @@ void AH6LAero::TailRotorModule()
     } else postTRInduced=0;
     cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("POST_TR_UNSUPPORTED"),postSupported?0:1);
 
-#if defined(AH6L_SEPARATION_CANDIDATE)
-	if (tailSeparated) {
-		// No residual filtered/profile shaft load from a physically absent TR.
-		TTR = DWTR = LambdaTR = QTRfiltered = 0;
+	if (!driven) {
+		// No residual powered wake or shaft load after drive/blade/boom loss.
+		TTR = DWTR = LambdaTR = QTRfiltered = postTRInduced = 0;
 		cockpitAPI.setParamNumber(DBG_TR_WAKE_THRUST,0);
 		cockpitAPI.setParamNumber(DBG_TR_YAW_MOMENT,0);
+		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("POST_TR_GROSS_LB"),0);
+		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("POST_TR_INDUCED_FTPS"),0);
+		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("R13_TR_INDUCED_FTPS"),0);
 	}
-#endif
 
-	double XTR = -DragTR * 0.5 * p_EFMdata->rho_SlgFt3 * pow(VXTR, 2);
+	double XTR = -DragTR * 0.5 * p_EFMdata->rho_SlgFt3 * pow(VXTR, 2) * bladeHealth;
 	double YTR = TTR * sin(GammaTR);
 	double ZTR = -TTR * cos(GammaTR);
 #if defined(AH6L_SEPARATION_CANDIDATE)
@@ -1032,95 +1040,21 @@ void AH6LAero::RotorDegreeOfFreedom(double engtorque)
 	// Rotor brake. MD 530F RFM 2-5: apply only after engine shutdown with the rotor at or below 195 rpm.
 	// Above that the lining fades and the sudden stop damages the blades and strap pack.
 	// Brake torque and the spin-down friction below are estimates (no figures in the manual), tuned for a ~25 s stop from 195 rpm.
-	const double BRAKE_RPM_LIMIT = 195.0;
 	double nrRpm = Omega / OmegaT * 475.0;
-	bool brakeOverLimit = isRotorBrakeEngaged && nrRpm > BRAKE_RPM_LIMIT;
+	bool brakeOverLimit = isRotorBrakeEngaged && nrRpm > RotorBrakeDamage::BrakeLimitRpm;
 	double rotorBrakeTorque = 0.0;
 	if (isRotorBrakeEngaged)
 	{
 		// tuned for JMR = 600; scaled with the inertia so the stopping time stays about 23 s from 195 rpm
 		rotorBrakeTorque = (JMR / 600.0) * (brakeOverLimit ? 280.0 : LinInterp(Omega, OmegaT * 0.4, 0.0, 400.0, 600.0));
 	}
-	if (brakeOverLimit)
-	{
-		brakeOverLimitTime += p_EFMdata->deltaTime;
-		if (brakeOverLimitTime > 3.0)// the sudden stop starts to wreck the strap packs / blades
-		{
-			brakeDamage = std::min(1.0, brakeDamage + 0.12 * p_EFMdata->deltaTime);
-			for (int b = 0; b < NUM_BLADES; b++)
-			{
-				double& integ = p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];
-				integ = std::min(integ, 1.0 - 0.7 * brakeDamage);
-			}
-		}
-	}
-	else
-	{
-		brakeOverLimitTime = std::max(0.0, brakeOverLimitTime - p_EFMdata->deltaTime);
-	}
-	// MD 500 / MD 530F RFM: release the rotor brake during the last revolution, sudden stoppage damages the blades and drive train.
-	// The last revolution here is below about 12 rpm (2.5% rotor speed). Still braking when the rotor stops is a sudden stoppage.
-	bool brakeLastRev = isRotorBrakeEngaged && Omega > 0.003 * OmegaT && Omega < 0.025 * OmegaT;
-	if (Omega > 0.05 * OmegaT)
-	{
-		rotorWasTurning = true;
-	}
-	else if (Omega <= 0.003 * OmegaT && rotorWasTurning)
-	{
-		rotorWasTurning = false;
-		if (isRotorBrakeEngaged)
-		{
-			brakeDamage = std::max(brakeDamage, 0.3);// sudden stoppage: some blade / drive train damage
-		}
-	}
-	// MD 500 RFM 2-5: holding the collective anywhere but full down while the rotor brake is applied can damage the strap pack.
-	bool collectiveWithBrake = isRotorBrakeEngaged && Omega > 0.02 * OmegaT && p_flightControl->CollectiveInput > 0.10;
-	if (collectiveWithBrake)
-	{
-		strapTime += p_EFMdata->deltaTime;
-		if (strapTime > 1.0)
-		{
-			strapDamage = std::min(1.0, strapDamage + 0.12 * p_EFMdata->deltaTime);
-			if (strapDamage >= 1.0 && !strapFailed)
-			{
-				strapFailed = true;// the strap pack gives out and a blade is lost
-				p_Damage->elementIntegrity[BLADE_1_CENTER] = 0.0;
-			}
-		}
-	}
-	else
-	{
-		strapTime = std::max(0.0, strapTime - p_EFMdata->deltaTime);
-	}
-	{
-		// a DCS repair puts the blade integrity back above what this code left it at last frame
-		if ((brakeDamage > 0.0 || strapDamage > 0.0 || strapFailed) && p_Damage->elementIntegrity[BLADE_1_CENTER] > lastBrakeInteg + 0.05)
-		{
-			brakeDamage = 0.0;// repaired
-			strapDamage = 0.0;
-			strapFailed = false;
-		}
-		double worn = std::max(brakeDamage, strapDamage);
-		if (worn > 0.0)
-		{
-			for (int b = strapFailed ? 1 : 0; b < NUM_BLADES; b++)
-			{
-				double& integ = p_Damage->elementIntegrity[BLADE_1_CENTER + b * 3];
-				integ = std::min(integ, 1.0 - 0.7 * worn);
-			}
-		}
-		lastBrakeInteg = p_Damage->elementIntegrity[BLADE_1_CENTER];
-	}
+	// Central ownership makes repair/init and protection explicit. The helper
+	// retains the existing WIP wear rates; it does not change braking torque.
+	p_Damage->updateRotorBrake(p_EFMdata->deltaTime, nrRpm, isRotorBrakeEngaged, p_flightControl->CollectiveInput);
 	{
 		static void* P_BRAKE_WARN = cockpitAPI.getParamHandle("ROTOR_BRAKE_WARN");
-		double warn = 0.0;
-		if (strapFailed) warn = 5.0;
-		else if (strapDamage > 0.0) warn = 4.0;
-		else if (collectiveWithBrake) warn = 3.0;
-		else if (brakeDamage > 0.0) warn = 2.0;
-		else if (brakeOverLimit) warn = 1.0;
-		else if (brakeLastRev) warn = 6.0;
-		cockpitAPI.setParamNumber(P_BRAKE_WARN, warn);
+		cockpitAPI.setParamNumber(P_BRAKE_WARN,
+			p_Damage->rotorBrakeState().warning(nrRpm, isRotorBrakeEngaged, p_flightControl->CollectiveInput));
 	}
 #if R13_FRICTION
     double rotorFriction=R13Physics::friction(Omega,OmegaT);

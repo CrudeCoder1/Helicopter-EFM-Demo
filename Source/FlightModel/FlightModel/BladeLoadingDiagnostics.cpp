@@ -29,7 +29,7 @@ void AH6LAero::UpdateBladeLoadingDiagnostics(double thrust,double pureTorque,dou
         section.cl=CLY[b][s];section.cd=CDY[b][s];
         section.fp=FP[b][s];section.ft=FT[b][s];section.fr=FR[b][s];
         bladeLoading.add(b,s,section,Psi[b],Beta[b],Delt[b],e,Y2[s]*RMR,
-            p_Damage->elementIntegrity[BLADE_1_CENTER+b*3]);
+            bladeSectionIntegrity(b,s));
     }
     bladeLoading.finish(p_EFMdata->time,p_EFMdata->deltaTime,Omega,RMR,e,iS,groundGain,thrust,pureTorque);
     if(!bladeLoading.dirty())return;

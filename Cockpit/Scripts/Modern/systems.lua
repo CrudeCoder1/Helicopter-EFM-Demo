@@ -91,7 +91,7 @@ function M.new(env)
         elseif dt>0 then self.flow=(self.flow or flow)+(flow-(self.flow or flow))*(1-math.exp(-dt/5))end
         self.lastTime=finite(now)and now or nil
         if not flow or flow<=.01 then self.flow=nil end
-        local aux=env.draw and env.draw(152);local auxOpen=bound(aux,.001,1)
+        local aux=env.draw and env.draw(152);local auxOpen=bound(aux,.999,1)
         -- A handle animation is not proof of native transfer. Observe a full
         -- second of AFT depletion near the modeled rate before counting it as
         -- usable fuel. Reset on missing data, time discontinuities or closure.
@@ -144,6 +144,12 @@ function M.new(env)
         -- its dwell timer when the active set changes, unless the current
         -- message clears, so a chattering flag cannot starve other warnings.
         local alerts={}
+        local oilP=value('ENG_OIL_PRESSURE_PSI',0,1000)
+        local oilQualified=value('ENG_OIL_QUALIFIED',0,1)
+        local oilLow=value('ENG_OIL_LOW',0,1)
+        local oilOK=value('ENG_OIL_SCHEMA',1,1)==1 and value('ENG_OIL_VALID',1,1)==1 and oilP~=nil
+            and(oilQualified==0 or oilQualified==1)and(oilLow==0 or oilLow==1)
+            and(oilLow==0 or oilQualified==1)
         if live then
             -- Display-only thresholds: 98..105% is acceptable, including endpoints.
             -- Do not change the EFM's LIM_NR_* publications or the VIDS indications.
@@ -156,6 +162,8 @@ function M.new(env)
                 if active==nil then active=bound(get(row[1]),.5,math.huge)end
                 if active then alerts[#alerts+1]=row[2]end
             end
+            if not oilOK then alerts[#alerts+1]='OIL DATA'
+            elseif oilQualified==1 and oilLow==1 then alerts[#alerts+1]='ENG OIL PRESS'end
             if lowFuel then alerts[#alerts+1]='LOW FUEL'end
             if atReserve then alerts[#alerts+1]='FUEL RESERVE'end
         else alerts[1]='ENG DATA'end
@@ -173,8 +181,8 @@ function M.new(env)
         for _,row in ipairs({{'N1','DBG_N1','N1 %.1f %%',0,110},{'N2','EFM_N2_RPM','N2 %.1f %%',0,130},
             {'NR','EFM_NR_RPM','NR %.1f %%',0,130},{'TRQ','ENGINE_TRQ','Q %.1f PSI',0,200},
             {'TOT','ENGINE_TOT','TOT %.0f C',-100,1500}})do set('AH6LSYS_'..row[1],reading(value(row[2],row[4],row[5]),row[3]))end
-        local oilP=live and env.draw and env.draw(319);local oilT=live and env.draw and env.draw(318)
-        set('AH6LSYS_OIL_PRESS',reading(bound(oilP,0,1)and oilP*200 or nil,'OIL %.1f PSI'))
+        local oilT=live and env.draw and env.draw(318)
+        set('AH6LSYS_OIL_PRESS',reading(oilOK and oilP or nil,'OIL %.1f PSI'))
         set('AH6LSYS_OIL_TEMP',reading(bound(oilT,0,1)and(15+oilT*110)or nil,'OIL %.1f C'))
         local code=get('AH6LCAMERA_LASER_CODE');local codeOK=get('AH6LTGP_INSTALLED')==1 and M.validCode(code)
         set('AH6LSYS_LASER_CODE',codeOK and string.format('CODE %04d',code)or'CODE UNAVAILABLE')

@@ -83,13 +83,18 @@ public:
             influence_.push_back(row);
         }
     }
-    template<class Lookup> Result evaluate(const std::vector<V>& velocities,double rho,Lookup polar,bool finiteWing=true)const{
+    template<class Lookup> Result evaluate(const std::vector<V>& velocities,double rho,Lookup polar,bool finiteWing=true,
+                                           const std::array<double,4>& health={{1,1,1,1}})const{
         Result out;const auto n=panels.size();out.forces.resize(n);
         if(velocities.size()!=n||!std::isfinite(rho)||rho<=0){out.valid=false;return out;}
+        for(double h:health)if(!std::isfinite(h)||h<0||h>1){out.valid=false;return out;}
         std::vector<Polar> coefficients(n);std::vector<double> gate(n),rhs(n),gamma(n);
         std::vector<std::vector<double>> matrix(n,std::vector<double>(n+1));
         for(std::size_t i=0;i<n;++i){
             const auto& p=panels[i];const V v=velocities[i];
+            // A missing surface has zero circulation, including its influence
+            // on surviving panels. Keep zero force slots for recorder ordering.
+            if(health[p.surface]==0){matrix[i][i]=1;continue;}
             if(!finite(v)){out.valid=false;return out;}
             const double vn=dot(v,normal(p.horizontal)),angle=std::remainder(std::atan2(vn,v.x)+p.incidence,2*pi);
             const double planar=std::hypot(v.x,vn),forward=std::max(0.0,v.x);
@@ -101,9 +106,9 @@ public:
             // in crossflow/reverse. No claim of resolved separated vortices.
             gate[i]=finiteWing?forward*forward/(dot(v,v)+1e-12):0;
             const double secant=std::abs(angle)<1e-7?polar(.001,p.horizontal).cl/(.001*pi/180):std::max(0.0,c.cl/angle);
-            rhs[i]=.5*p.chord*planar*c.cl;matrix[i][n]=rhs[i];
+            rhs[i]=.5*p.chord*planar*c.cl*health[p.surface];matrix[i][n]=rhs[i];
             for(std::size_t j=0;j<n;++j)
-                matrix[i][j]=.5*p.chord*secant*gate[i]*dot(influence_[i][j],normal(p.horizontal))+(i==j?1:0);
+                matrix[i][j]=.5*p.chord*secant*gate[i]*dot(influence_[i][j],normal(p.horizontal))*health[p.surface]+(i==j?1:0);
         }
         const auto original=matrix;
         for(std::size_t i=0;i<n;++i){
@@ -119,10 +124,11 @@ public:
             for(std::size_t j=ii+1;j<n;++j)gamma[ii]-=matrix[ii][j]*gamma[j];}
         for(std::size_t i=0;i<n;++i){
             const auto& p=panels[i];const V v=velocities[i];const auto c=coefficients[i];
+            if(health[p.surface]==0)continue;
             double residual=-original[i][n];V air;
             for(std::size_t j=0;j<n;++j){residual+=original[i][j]*gamma[j];air=air+influence_[i][j]*gamma[j];}
             out.residual=std::max(out.residual,std::abs(residual));
-            const V base=sectionForce(v,rho,p.area,c.cl,c.cd,p.horizontal);
+            const V base=sectionForce(v,rho,p.area,c.cl,c.cd,p.horizontal)*health[p.surface];
             // Both lift reduction and induced drag use the same circulation.
             // Profile drag is not reused as an induced-drag term.
             const V force=cross((v-air*gate[i])*(-1),p.b-p.a)*(rho*gamma[i]);

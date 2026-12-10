@@ -1,5 +1,7 @@
 #pragma once
 #include "include/ED_FM_Utility.h"
+#include "Systems/GroundImpact.h"
+#include "Diagnostics/GroundContactObservation.h"
 
 // Class to store data from DCS to be used across the EFM
 
@@ -20,6 +22,8 @@ public:
 	Vec3 centerOfGravity;
 	Vec3 inertia;
 	Vec3 airspeed;// airspeed with wind, [m/s]
+	GroundImpact::Input impactInput; // fresh public world/surface callback data only
+	GroundContactObservation::State groundContactObservation; // read-only, never a damage input
 
 	double weight_N = 0.0; // Weight force of aircraft (N)
 	double mass_kg = 0.0;

@@ -19,6 +19,7 @@
 //---------------------------------------------------------------------------
 #include "AH6.h"
 #include "FlightModel/RotorVisualAnimation.h"
+#include <string>
 #if defined(AH6L_SKID_TEST_COMMANDS)
 #include "Diagnostics/SkidDamageTestCommands.h"
 #endif
@@ -50,9 +51,58 @@ static void updateBuffetAudio(double dt)
 }
 
 
+// Separate observer transaction: no forces, damage inputs or compatibility changes.
+static void publishGroundContactObservation(double dt)
+{
+	using namespace GroundContactObservation;
+	static std::array<void*,GlobalCount> globals{};
+	static std::array<std::array<void*,ContactCount>,4> contacts{};
+	if(!globals[0]) {
+		for(int i=0;i<GlobalCount;++i)globals[i]=cockpitAPI.getParamHandle((std::string("AH6L_GC_")+GlobalNames[i]).c_str());
+		for(int c=0;c<4;++c)for(int i=0;i<ContactCount;++i)
+			contacts[c][i]=cockpitAPI.getParamHandle((std::string("AH6L_GC_C")+std::to_string(c)+"_"+ContactNames[i]).c_str());
+	}
+	const auto& cg=EFMdata->centerOfGravity;
+	const auto snapshot=EFMdata->groundContactObservation.sample(dt,EFMdata->time,{{cg.x,cg.y,cg.z}},damageModel->impactState().protectedNow);
+	cockpitAPI.setParamNumber(globals[Sequence],-snapshot.global[Sequence]);
+	for(int i=0;i<GlobalCount;++i)if(i!=Sequence)cockpitAPI.setParamNumber(globals[i],snapshot.global[i]);
+	for(int c=0;c<4;++c)for(int i=0;i<ContactCount;++i)cockpitAPI.setParamNumber(contacts[c][i],snapshot.contacts[c][i]);
+	cockpitAPI.setParamNumber(globals[Sequence],snapshot.global[Sequence]);
+}
+
 //====================================================================================
 // Functions called before ed_fm_simulate
 //====================================================================================
+
+static void publishDamageCallbacks()
+{
+#if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+	using namespace DamageCallbacks;
+	static std::array<void*,std::size(GlobalNames)> globals{};
+	static std::array<std::array<void*,3>,std::size(Cells)> cells{};
+	if(!globals[0]) {
+		for(std::size_t i=0;i<globals.size();++i)
+			globals[i]=cockpitAPI.getParamHandle((std::string("AH6L_DCB_")+GlobalNames[i]).c_str());
+		const char* suffixes[]={"COUNT","REDUCED","INTEGRITY"};
+		for(std::size_t c=0;c<cells.size();++c)for(int i=0;i<3;++i)
+			cells[c][i]=cockpitAPI.getParamHandle((std::string("AH6L_DCB_C")+std::to_string(Cells[c])+"_"+suffixes[i]).c_str());
+	}
+	auto& state=damageModel->callbackState();
+	const auto values=state.snapshot(Electrics->batteryAvailable(),Electrics->getDCBusVoltage());
+	cockpitAPI.setParamNumber(globals[1],-values[1]);
+	for(std::size_t i=0;i<globals.size();++i)if(i!=1)cockpitAPI.setParamNumber(globals[i],values[i]);
+	for(std::size_t c=0;c<cells.size();++c) {
+		cockpitAPI.setParamNumber(cells[c][0],static_cast<double>(state.callbacks[Cells[c]]));
+		cockpitAPI.setParamNumber(cells[c][1],static_cast<double>(state.reductions[Cells[c]]));
+		cockpitAPI.setParamNumber(cells[c][2],damageModel->elementIntegrity[Cells[c]]);
+	}
+	cockpitAPI.setParamNumber(globals[1],values[1]);
+	if(!state.received) {
+		for(const char* name:{"AH6L_DMG_HIT_COUNT","AH6L_DMG_HIT_CELL","AH6L_DMG_HIT_INTEGRITY"})
+			cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(name),0);
+	}
+#endif
+}
  
 //called before simulation to set up your environment for the next step
 //give parameters of surface under your aircraft
@@ -65,6 +115,8 @@ void ed_fm_set_surface( double		h,//height of surface under the center of aircra
 )
 {
 	EFMdata->setSurface(h_obj, surface_type);
+	EFMdata->impactInput.ground(h,h_obj,normal_x,normal_y,normal_z);
+	EFMdata->groundContactObservation.ground(h,h_obj,surface_type,{{normal_x,normal_y,normal_z}});
 }
 
 // called before simulation to set up your environment for the next step
@@ -119,7 +171,8 @@ void ed_fm_set_current_state(double ax,//linear acceleration component in world 
 							double quaternion_w //orientation quaternion components in world coordinate system
 )
 {
-
+	EFMdata->impactInput.world(px,py,pz,vx,vy,vz);
+	EFMdata->groundContactObservation.world({{vx,vy,vz}},{{px,py,pz}},{{omegax,omegay,omegaz}},{{quaternion_x,quaternion_y,quaternion_z,quaternion_w}});
 }
 
 // Body axis
@@ -147,6 +200,7 @@ void ed_fm_set_current_state_body_axis(double ax,//linear acceleration component
 {
 	Aero->setBodyStates(ax, ay, az, vx, vy, vz, wind_vx, wind_vy, wind_vz, omegadotx, omegadoty, omegadotz, omegax, omegay, omegaz, yaw, pitch, roll);
 	EFMdata->setCurrentBodyState(ax, ay, az, vx, vy, vz, wind_vx, wind_vy, wind_vz, omegadotx, omegadoty, omegadotz, omegax, omegay, omegaz, yaw, pitch, roll);
+	EFMdata->groundContactObservation.body({{vx,vy,vz}},{{omegax,omegay,omegaz}},{{wind_vx,wind_vy,wind_vz}});
 }
 
 
@@ -158,6 +212,44 @@ void ed_fm_set_current_state_body_axis(double ax,//linear acceleration component
 void ed_fm_simulate(double dt)
 {
 	EFMdata->update(dt);
+	const auto groundMotion=EFMdata->impactInput.consume(EFMdata->mass_kg);
+	damageModel->updateStructuralImpact(dt,groundMotion,EFMdata->time);
+	{
+		const auto& impact = damageModel->impactState();
+		const char* names[] = {"AH6L_IMPACT_SCHEMA", "AH6L_IMPACT_CONTACT_MASK", "AH6L_IMPACT_LEFT_FORCE_N", "AH6L_IMPACT_RIGHT_FORCE_N",
+			"AH6L_IMPACT_LEFT_WEAR", "AH6L_IMPACT_RIGHT_WEAR", "AH6L_IMPACT_TAIL_WEAR", "AH6L_IMPACT_TAIL_INTEGRITY",
+			"AH6L_IMPACT_LEFT_INTEGRITY", "AH6L_IMPACT_RIGHT_INTEGRITY"};
+		const double values[] = {3, static_cast<double>(impact.contactMask), impact.sideForce[0], impact.sideForce[1],
+			impact.skidWear[0], impact.skidWear[1], impact.tailWear, damageModel->elementIntegrity[55],
+			damageModel->elementIntegrity[35], damageModel->elementIntegrity[36]};
+		for (int i=0;i<10;++i) cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(names[i]), values[i]);
+		const char* diagnosticNames[] = {"AH6L_IMPACT_RECEIVED","AH6L_IMPACT_ACCEPTED","AH6L_IMPACT_REJECTED",
+			"AH6L_IMPACT_META_INVALID","AH6L_IMPACT_LAST_REJECT","AH6L_IMPACT_COMPRESSION","AH6L_IMPACT_COMPRESSION_VALID",
+			"AH6L_IMPACT_LEFT_PEAK_N","AH6L_IMPACT_RIGHT_PEAK_N","AH6L_IMPACT_LEFT_IMPULSE_NS","AH6L_IMPACT_RIGHT_IMPULSE_NS",
+			"AH6L_IMPACT_BODY_VALID","AH6L_IMPACT_BODY_SOURCE","AH6L_IMPACT_BODY_EVENTS","AH6L_IMPACT_BODY_ENERGY_J",
+			"AH6L_IMPACT_BODY_LAST_ENERGY_J","AH6L_IMPACT_BODY_LAST_DV","AH6L_IMPACT_BODY_NORMAL_SPEED","AH6L_IMPACT_BODY_HEIGHT",
+			"AH6L_IMPACT_PROTECTED","AH6L_IMPACT_LAST_CAUSE","AH6L_IMPACT_LAST_TIME","AH6L_IMPACT_BODY_REASON","AH6L_IMPACT_RAW_PEAK_N"};
+		const double diagnostics[] = {impact.received,impact.accepted,impact.rejected,impact.metadataInvalid,
+			static_cast<double>(impact.lastReject),impact.compressionLast,impact.compressionValid?1.0:0.0,
+			impact.peakForce[0],impact.peakForce[1],impact.impulse[0],impact.impulse[1],impact.body.valid?1.0:0.0,
+			groundMotion.valid?1.0:0.0,static_cast<double>(impact.body.events),impact.body.totalEnergyJ,impact.body.lastEventEnergyJ,
+			impact.body.lastDeltaV,groundMotion.valid?groundMotion.normalSpeed:0,groundMotion.valid?groundMotion.height:0,
+			impact.protectedNow?1.0:0.0,static_cast<double>(impact.lastDamageCause),impact.lastDamageTime,
+			static_cast<double>(impact.body.reason),impact.rawForcePeak};
+		static_assert(sizeof(diagnostics)/sizeof(diagnostics[0])==sizeof(diagnosticNames)/sizeof(diagnosticNames[0]));
+		for (int i=0;i<24;++i) cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(diagnosticNames[i]),diagnostics[i]);
+		const char* responseNames[] = {"AH6L_IMPACT_LEFT_ELASTIC_RATIO","AH6L_IMPACT_RIGHT_ELASTIC_RATIO",
+			"AH6L_IMPACT_LEFT_LOAD_RATIO","AH6L_IMPACT_RIGHT_LOAD_RATIO","AH6L_IMPACT_LEFT_STAGE","AH6L_IMPACT_RIGHT_STAGE",
+			"AH6L_IMPACT_LEFT_CONTACT_SET","AH6L_IMPACT_RIGHT_CONTACT_SET","AH6L_IMPACT_LEFT_BODY_SIDE_ENERGY_J","AH6L_IMPACT_RIGHT_BODY_SIDE_ENERGY_J"};
+		const double responses[] = {impact.skidResponse[0].elasticRatio,impact.skidResponse[1].elasticRatio,
+			impact.skidResponse[0].loadRatio,impact.skidResponse[1].loadRatio,
+			static_cast<double>(impact.skidStage(0,damageModel->elementIntegrity[35])),
+			static_cast<double>(impact.skidStage(1,damageModel->elementIntegrity[36])),
+			impact.skidResponse[0].contactSet,impact.skidResponse[1].contactSet,impact.bodyEpisodeEnergy[0],impact.bodyEpisodeEnergy[1]};
+		static_assert(sizeof(responses)/sizeof(responses[0])==sizeof(responseNames)/sizeof(responseNames[0]));
+		for(int i=0;i<10;++i)cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(responseNames[i]),responses[i]);
+	}
+	publishGroundContactObservation(dt);
 // PROFILE_META_BEGIN
 	publishFlightModelMetadata();
 // PROFILE_META_END
@@ -169,6 +261,10 @@ void ed_fm_simulate(double dt)
 		? FlightControls::TrimMode::ForceFeedback : FlightControls::TrimMode::Instant);
 	flightControls->update();
 // PROFILE_DISPATCH_BEGIN
+	// Evaluate electrical feed before the engine; fuel shutoff/pump commands
+	// must not leave a stale previous-frame supply enabled.
+	Electrics->update(dt, Engine->getN1RPM());
+	Fuel->prepareFeed(Electrics->getDCBusVoltage());
 	FlightModel::advance(*Engine,*Aero,dt,Fuel->isFuelFlow);
 // PROFILE_DISPATCH_END
 #if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
@@ -196,8 +292,8 @@ void ed_fm_simulate(double dt)
 #endif
 	}
 #endif
-	Fuel->update(Engine->getFuelFlow(), dt); // note, still uses fuel when sim is paused
-	Electrics->update(dt, Engine->getN1RPM());
+	Fuel->update(Engine->getFuelFlow(), dt);
+	publishDamageCallbacks();
 	{
 		// ENGINE OUT / low rotor warning (MD 530F RFM 1-12, 3-3): light and horn when N1 is below 55% or rotor speed below 453 rpm (95% N2).
 		// Same logic as the OH-6A mod: with N1 below 55% it always shows; the low rotor case only counts once the throttle is at the
@@ -293,6 +389,9 @@ bool ed_fm_change_mass(double& delta_mass,
 		double Fd = Fuel->fuelMassDelta.back();
 		Fuel->fuelMassDelta.pop_back();
 		delta_mass = Fd;
+		// Aggregate origin approximation: no validated tank CG/inertia model yet.
+		delta_mass_pos_x = delta_mass_pos_y = delta_mass_pos_z = 0.0;
+		delta_mass_moment_of_inertia_x = delta_mass_moment_of_inertia_y = delta_mass_moment_of_inertia_z = 0.0;
 		return true;
 	}
 	return false;
@@ -312,9 +411,13 @@ void ed_fm_cold_start()
 	publishFlightModelMetadata();
 // PROFILE_META_END
 	Engine->initCold();
+	Limits->init();
 	Fuel->initCold();
 	Electrics->initCold();
 	damageModel->init();
+	publishDamageCallbacks();
+	EFMdata->impactInput.reset();
+	EFMdata->groundContactObservation.reset();
 	Aero->InitializeOff();
 }
 
@@ -327,9 +430,13 @@ void ed_fm_hot_start()
 	publishFlightModelMetadata();
 // PROFILE_META_END
 	Engine->initHot();
+	Limits->init();
 	Fuel->initHot();
 	Electrics->initHot();
 	damageModel->init();
+	publishDamageCallbacks();
+	EFMdata->impactInput.reset();
+	EFMdata->groundContactObservation.reset();
 	Aero->InitializeOn();
 }
 
@@ -342,9 +449,13 @@ void ed_fm_hot_start_in_air()
 	publishFlightModelMetadata();
 // PROFILE_META_END
 	Engine->initHot();
+	Limits->init();
 	Fuel->initHot();
 	Electrics->initHot();
 	damageModel->init();
+	publishDamageCallbacks();
+	EFMdata->impactInput.reset();
+	EFMdata->groundContactObservation.reset();
 	Aero->InitializeOn();
 }
 
@@ -580,22 +691,30 @@ void ed_fm_release()
 void ed_fm_on_damage(int Element, double element_integrity_factor)
 {
 #if defined(AH6L_COMPONENT_DAMAGE_CANDIDATE)
+	// Only this public host boundary is counted. Internal wear/cascades still
+	// use onAirframeDamage and must not masquerade as incoming weapon hits.
+	damageModel->onHostDamage(Element,element_integrity_factor,EFMdata->time);
 	if(Element>=0 && Element<137 && std::isfinite(element_integrity_factor))
 	{
 		void* count=cockpitAPI.getParamHandle("AH6L_DMG_HIT_COUNT");
-		cockpitAPI.setParamNumber(count,cockpitAPI.getParamNumber(count)+1.0);
+		const auto& state=damageModel->callbackState();
+		cockpitAPI.setParamNumber(count,static_cast<double>(state.received-state.invalid));
 		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("AH6L_DMG_HIT_CELL"),Element);
 		cockpitAPI.setParamNumber(cockpitAPI.getParamHandle("AH6L_DMG_HIT_INTEGRITY"),element_integrity_factor);
 	}
-#endif
+#else
 	// keep integrity information in airframe
 	damageModel->onAirframeDamage(Element, element_integrity_factor);
+#endif
 }
 
 // called in case of repair routine 
 void ed_fm_repair()
 {
 	damageModel->onRepair();
+	publishDamageCallbacks();
+	EFMdata->impactInput.reset();
+	EFMdata->groundContactObservation.reset();
 }
 
 //====================================================================================
@@ -670,7 +789,7 @@ double ed_fm_get_param(unsigned param_enum)
 	case ED_FM_PROPELLER_0_TILT:   // for helicopter
 		return flightControls->CollectiveInput * 19;
 	case ED_FM_PROPELLER_0_INTEGRITY_FACTOR:   // for 0 to 1 , 0 is fully broken 
-		return 1;
+		return damageModel ? damageModel->mainRotorIntegrity() : 0.0;
 
 	case ED_FM_PROPELLER_1_RPM:	// this is neccesary for rotor sound, rpm should match definition in AH-6.lua tail_rotor_RPM
 		return Aero->getTRomega() * Convert::radSecToRPM;
@@ -679,7 +798,7 @@ double ed_fm_get_param(unsigned param_enum)
 	case ED_FM_PROPELLER_1_TILT:   // for helicopter
 		return flightControls->pedalOutput * 16;
 	case ED_FM_PROPELLER_1_INTEGRITY_FACTOR:   // for 0 to 1 , 0 is fully broken 
-		return 1;
+		return damageModel ? damageModel->tailRotorIntegrity() : 0.0;
 
 	case ED_FM_ENGINE_1_RPM:
 		return Aero->getN2omega() * 6016.0;
@@ -860,30 +979,32 @@ bool ed_fm_push_simulation_event(const ed_fm_simulation_event& in)
 // feedback to your fm about suspension state
 void ed_fm_suspension_feedback(int idx,const ed_fm_suspension_info * info)
 {
+	if(EFMdata) {
+		if(info)EFMdata->groundContactObservation.contact(idx,{{info->acting_force[0],info->acting_force[1],info->acting_force[2]}},
+			{{info->acting_force_point[0],info->acting_force_point[1],info->acting_force_point[2]}},
+			info->struct_compression,info->integrity_factor,info->wheel_speed_X);
+		else EFMdata->groundContactObservation.nullContact(idx);
+	}
+	if (!damageModel) return;
+	if (!info) {damageModel->rejectedSuspensionFeedback(1);return;}
+	if (idx < 0 || idx >= 4) {damageModel->rejectedSuspensionFeedback(2);return;}
+	for (double value : info->acting_force)
+		if (!std::isfinite(value)) {damageModel->rejectedSuspensionFeedback(4);return;}
+	const double magnitude = std::hypot(info->acting_force[0], std::hypot(info->acting_force[1], info->acting_force[2]));
+	if (!damageModel->suspensionFeedback(idx, magnitude,info->struct_compression,info->integrity_factor)) return;
 #if defined(AH6L_SKID_TEST_COMMANDS)
-	// Read-only trial telemetry. Do not cancel DCS forces or fabricate support.
-	if (!info || idx < 0 || idx >= 4) return;
-	for (double value : info->acting_force) if (!std::isfinite(value)) return;
-	if (!std::isfinite(info->integrity_factor) || !std::isfinite(info->struct_compression)) return;
+	// Observation only: actual support remains owned by DCS. The damage policy
+	// consumes fresh force magnitudes once per simulation frame above.
 	const char* force[] = {"AH6L_SKID_SUPPORT_FORCE_0", "AH6L_SKID_SUPPORT_FORCE_1", "AH6L_SKID_SUPPORT_FORCE_2", "AH6L_SKID_SUPPORT_FORCE_3"};
 	const char* integrity[] = {"AH6L_SKID_SUPPORT_INTEGRITY_0", "AH6L_SKID_SUPPORT_INTEGRITY_1", "AH6L_SKID_SUPPORT_INTEGRITY_2", "AH6L_SKID_SUPPORT_INTEGRITY_3"};
 	const char* compression[] = {"AH6L_SKID_SUPPORT_COMPRESSION_0", "AH6L_SKID_SUPPORT_COMPRESSION_1", "AH6L_SKID_SUPPORT_COMPRESSION_2", "AH6L_SKID_SUPPORT_COMPRESSION_3"};
 	const char* seen[] = {"AH6L_SKID_SUPPORT_SEEN_0", "AH6L_SKID_SUPPORT_SEEN_1", "AH6L_SKID_SUPPORT_SEEN_2", "AH6L_SKID_SUPPORT_SEEN_3"};
-	const double magnitude = std::hypot(info->acting_force[0], std::hypot(info->acting_force[1], info->acting_force[2]));
 	cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(force[idx]), magnitude);
-	cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(integrity[idx]), info->integrity_factor);
-	cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(compression[idx]), info->struct_compression);
+	cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(integrity[idx]), std::isfinite(info->integrity_factor)?info->integrity_factor:0);
+	cockpitAPI.setParamNumber(cockpitAPI.getParamHandle(compression[idx]), std::isfinite(info->struct_compression)?info->struct_compression:0);
 	void* count = cockpitAPI.getParamHandle(seen[idx]);
 	cockpitAPI.setParamNumber(count, cockpitAPI.getParamNumber(count) + 1.0);
 #endif
-	// not currently used for skids
-	// 
-	// idx is gear # (0 is nose, 1 normally Left...)
-	// info->acting_force;
-	// info->acting_force_point;
-	// info->integrity_factor; // (health)
-	// info->struct_compression;
-	// info->wheel_speed_X
 }
 
 // give DCS LERX vortex info

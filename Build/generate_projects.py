@@ -10,7 +10,9 @@ PROJECTS = {
              [p.relative_to(ROOT).as_posix() for p in sorted((ROOT/'Source/FlightModel').rglob('*.cpp'))], []),
     'MathTests': ('tests/MathTests.vcxproj', 'Application',
                   ['tests/math_tests.cpp', 'tests/governor_tests.cpp', 'tests/governor_engine_tests.cpp',
-                   'tests/abuse_tests.cpp'], []),
+                    'tests/abuse_tests.cpp', 'tests/damage_state_tests.cpp',
+                    'tests/damage_integration_tests.cpp', 'tests/impact_state_tests.cpp',
+                    'tests/ground_contact_observer_tests.cpp'], []),
     'Module': ('Build/Module.vcxproj', 'Utility', [], ['AH6L', 'MathTests']),
 }
 

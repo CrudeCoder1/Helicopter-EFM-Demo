@@ -117,7 +117,7 @@ void AH6LAero::updateExperimentalStep(double engtorque)
     publishTransport(cockpitAPI,transport.delay,transport.weight,DWMR*tip,transport.applied*tip,
         transport.historyReady,transport.clamped);
     double health[NUM_BLADES];
-    for(int b=0;b<NUM_BLADES;++b)health[b]=p_Damage->elementIntegrity[BLADE_1_CENTER+b*3];
+    for(int b=0;b<NUM_BLADES;++b)health[b]=p_Damage->mainBladeMinimumIntegrity(b);
     const auto direction=FlightModelProfiles::finDiskDirection(Beta,Psi,Delt,health,NUM_BLADES,RMR,e,iS);
     wakeAtVT.axial=wakeAtVT.induced*direction.normal.x;
     wakeAtVT.downward=wakeAtVT.induced*direction.normal.z;
